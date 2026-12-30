@@ -1,0 +1,849 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gurumurthy Lab Suite — Collection Reports</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="827b9b91fe6e9718===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0C4A6E',
+        'brand-teal': '#0D9488',
+        'primary': '#0C4A6E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E0F2FE',
+        'on-primary-container': '#0C4A6E',
+        'secondary': '#0F766E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CCFBF1',
+        'on-secondary-container': '#115E59',
+        'surface': '#F5F8FA',
+        'surface-card': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'surface-muted': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'on-surface-variant': '#475569',
+        'on-surface-muted': '#627188',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#047857',
+        'on-success': '#FFFFFF',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#BE123C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFF1F2',
+        'on-error-container': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'button': '8px',
+        'card': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .clinical-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Brand Accent Strip (#0C4A6E to #0D9488) -->
+    <div class="h-1 w-full bg-gradient-to-r from-brand-navy to-brand-teal shrink-0"></div>
+
+    <!-- Top Horizontal Navigation Bar (Shell Parity with MainDashboard, LabInventory & AccountsFinance) -->
+    <header class="h-16 bg-gradient-to-r from-brand-navy via-brand-navy to-secondary text-on-primary px-gutter-md flex items-center justify-between gap-gutter-sm sticky top-0 z-30 shadow-sm">
+
+      <!-- Left: Hospital Logo + Title + V26.18 Badge -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-button bg-primary border border-surface-card/25 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-md text-on-primary" aria-hidden="true">local_hospital</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex flex-col leading-tight">
+            <span class="font-headline text-label-md text-on-primary tracking-tight whitespace-nowrap" data-design-text-token="label-md">GURUMURTHY</span>
+            <span class="font-label text-label-sm text-primary-container tracking-tight whitespace-nowrap" data-design-text-token="label-sm">MULTISPECIALITY HOSPITAL</span>
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm whitespace-nowrap" data-design-text-token="mono-sm">V26.18</span>
+        </div>
+      </div>
+
+      <!-- Center: Horizontal Menu with "Billing Reports" Active -->
+      <nav aria-label="Main Menu" class="hidden lg:flex items-center gap-0 min-w-0">
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Transactions</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Lab Inventory</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Accounts</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" aria-current="page" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button bg-primary/80 text-on-primary font-label text-label-md hover:bg-primary transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Billing Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Inventory Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Masters</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Admin</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+      </nav>
+
+      <!-- Right: User Chip + Support + Logout -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-button bg-primary border border-surface-card/25">
+          <span class="material-symbols-outlined text-title-sm text-primary-container" aria-hidden="true">account_circle</span>
+          <span class="font-mono text-mono-sm text-on-primary whitespace-nowrap" data-design-text-token="mono-sm">gmhhospital</span>
+        </div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Hospital IT &amp; Lab Support" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+        </button>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Logout" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Workspace -->
+    <div class="flex-1 max-w-[1440px] w-full mx-auto p-gutter-lg flex flex-col lg:flex-row gap-gutter-lg items-start">
+
+      <!-- Left Compact Sidebar (260px) — All 11 Collection Report Types -->
+      <aside aria-label="Collection Report Menu" class="w-full lg:w-[260px] shrink-0 bg-surface-card border border-outline-variant rounded-card clinical-shadow overflow-hidden lg:sticky lg:top-20">
+        <div class="px-4 py-3 border-b border-outline-variant bg-surface-subtle flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">assessment</span>
+            <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Collection Reports</h2>
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">11</span>
+        </div>
+
+        <nav aria-label="Report Types" class="p-2.5 flex flex-col gap-3">
+          <!-- Group 1: Collection & Bill Summaries -->
+          <div class="flex flex-col gap-1">
+            <p class="px-2.5 pt-1 pb-0.5 font-label text-label-sm text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Bill &amp; Mode Summaries</p>
+            <button type="button" data-report="Bill Wise Summary" aria-current="page" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button bg-primary-container text-on-primary-container font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">receipt_long</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Bill Wise Summary</span>
+            </button>
+            <button type="button" data-report="Credit Collection Report" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">credit_score</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Credit Collection Report</span>
+            </button>
+            <button type="button" data-report="Payment Mode Wise Collection" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">payments</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Payment Mode Wise Collection</span>
+            </button>
+            <button type="button" data-report="User Wise Collection Summary" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">badge</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">User Wise Collection Summary</span>
+            </button>
+          </div>
+
+          <!-- Group 2: Doctor & Referral Analytics -->
+          <div class="flex flex-col gap-1 border-t border-outline-variant pt-2.5">
+            <p class="px-2.5 pt-0.5 pb-0.5 font-label text-label-sm text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Doctor &amp; Referrals</p>
+            <button type="button" data-report="Doctor Wise Summary" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">stethoscope</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Doctor Wise Summary</span>
+            </button>
+            <button type="button" data-report="Refer Doctor Wise Description" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">clinical_notes</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Refer Doctor Wise Description</span>
+            </button>
+            <button type="button" data-report="Referred Wise Summary" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">share_reviews</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Referred Wise Summary</span>
+            </button>
+          </div>
+
+          <!-- Group 3: Department, Item & Term -->
+          <div class="flex flex-col gap-1 border-t border-outline-variant pt-2.5">
+            <p class="px-2.5 pt-0.5 pb-0.5 font-label text-label-sm text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Section, Test &amp; Term</p>
+            <button type="button" data-report="Description Wise" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">biotech</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Description Wise</span>
+            </button>
+            <button type="button" data-report="Section Wise Summary" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">category</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Section Wise Summary</span>
+            </button>
+            <button type="button" data-report="Term Wise Collection" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">event_note</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Term Wise Collection</span>
+            </button>
+            <button type="button" data-report="Term Wise Collection Date Wise" class="report-nav-btn w-full text-left px-2.5 py-2 rounded-button text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-md flex items-center gap-2 transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-sm shrink-0" aria-hidden="true">date_range</span>
+              <span class="font-label text-label-md truncate" data-design-text-token="label-md">Term Wise Collection Date Wise</span>
+            </button>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Right Main Report Canvas -->
+      <main class="flex-1 min-w-0 flex flex-col gap-gutter-md w-full">
+
+        <!-- Report Header -->
+        <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-0.5">
+            <div class="flex items-center gap-2">
+              <h1 id="active-report-title" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Bill Wise Summary</h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Billing Reports</span>
+            </div>
+            <p id="active-report-subtitle" class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Detailed bill-by-bill lab collection breakdown with gross, discount, and net settlement figures</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-button bg-surface-card border border-outline-variant font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+              <span class="material-symbols-outlined text-title-sm text-secondary" aria-hidden="true">schedule</span>
+              <span>Period: 01 Dec – 28 Dec 2026</span>
+            </span>
+          </div>
+        </section>
+
+        <!-- Filter Card -->
+        <section aria-label="Report Filters" class="bg-surface-card border border-outline-variant rounded-card p-4 clinical-shadow flex flex-col gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+            <!-- From Date -->
+            <div class="flex flex-col gap-1">
+              <label for="filter-from" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">From Date</label>
+              <input id="filter-from" type="date" value="2026-12-01" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm tabular-nums focus:border-primary focus:ring-primary py-2 px-2.5">
+            </div>
+
+            <!-- To Date -->
+            <div class="flex flex-col gap-1">
+              <label for="filter-to" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">To Date</label>
+              <input id="filter-to" type="date" value="2026-12-28" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm tabular-nums focus:border-primary focus:ring-primary py-2 px-2.5">
+            </div>
+
+            <!-- Section / Department -->
+            <div class="flex flex-col gap-1">
+              <label for="filter-section" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Section / Department</label>
+              <select id="filter-section" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+                <option value="all">All Sections</option>
+                <option value="Biochemistry">Biochemistry</option>
+                <option value="Hematology">Hematology</option>
+                <option value="Microbiology">Microbiology</option>
+                <option value="Pathology">Pathology</option>
+                <option value="Serology">Serology</option>
+              </select>
+            </div>
+
+            <!-- Doctor -->
+            <div class="flex flex-col gap-1">
+              <label for="filter-doctor" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Referred Doctor</label>
+              <select id="filter-doctor" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+                <option value="all">All Doctors</option>
+                <option value="Dr. K. Raghavan">Dr. K. Raghavan</option>
+                <option value="Dr. S. Meenakshi">Dr. S. Meenakshi</option>
+                <option value="Dr. A. Venkatesh">Dr. A. Venkatesh</option>
+                <option value="Dr. P. Nandini">Dr. P. Nandini</option>
+              </select>
+            </div>
+
+            <!-- Payment Mode -->
+            <div class="flex flex-col gap-1">
+              <label for="filter-mode" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Payment Mode</label>
+              <select id="filter-mode" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+                <option value="all">All Modes</option>
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Card">Card</option>
+                <option value="Credit">Credit</option>
+              </select>
+            </div>
+
+            <!-- User -->
+            <div class="flex flex-col gap-1">
+              <label for="filter-user" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Billing User</label>
+              <select id="filter-user" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+                <option value="all">All Users</option>
+                <option value="gmhhospital">gmhhospital</option>
+                <option value="Priya R.">Priya R.</option>
+                <option value="Karthik M.">Karthik M.</option>
+                <option value="Anitha S.">Anitha S.</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Filter Actions & Exports -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-variant">
+            <div class="flex items-center gap-2">
+              <button id="generate-report-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-button bg-secondary text-on-secondary font-label text-label-lg hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change whitespace-nowrap">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">play_arrow</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Generate Report</span>
+              </button>
+              <button id="reset-filters-btn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-button bg-surface-subtle border border-outline-variant text-on-surface-variant hover:bg-surface-muted hover:text-on-surface font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+                <span class="material-symbols-outlined text-title-sm" aria-hidden="true">refresh</span>
+                <span class="font-label text-label-md" data-design-text-token="label-md">Reset</span>
+              </button>
+            </div>
+
+            <!-- Export Buttons: PDF, Excel, Print -->
+            <div class="flex items-center gap-2">
+              <button data-component-id="button-outline" data-component-type="button" data-component-variant="outline" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-button bg-surface-card border border-outline text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+                <span class="material-symbols-outlined text-title-sm text-error" aria-hidden="true">picture_as_pdf</span>
+                <span class="font-label text-label-md" data-design-text-token="label-md">PDF</span>
+              </button>
+              <button data-component-id="button-outline" data-component-type="button" data-component-variant="outline" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-button bg-surface-card border border-outline text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+                <span class="material-symbols-outlined text-title-sm text-success" aria-hidden="true">table_view</span>
+                <span class="font-label text-label-md" data-design-text-token="label-md">Excel</span>
+              </button>
+              <button data-component-id="button-outline" data-component-type="button" data-component-variant="outline" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-button bg-surface-card border border-outline text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+                <span class="material-symbols-outlined text-title-sm text-primary" aria-hidden="true">print</span>
+                <span class="font-label text-label-md" data-design-text-token="label-md">Print</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Summary Strip: 4 KPI Totals -->
+        <section aria-label="Report KPI Totals" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+          <!-- KPI 1: Total Bills -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-4 clinical-shadow flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Total Bills</h2>
+              <span class="w-8 h-8 rounded-button bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between gap-2">
+              <p id="kpi-total-bills" class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">148</p>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm tabular-nums whitespace-nowrap" data-design-text-token="label-sm">+12 bills</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">OPD, IP &amp; walk-in lab bills</p>
+          </article>
+
+          <!-- KPI 2: Gross Amount -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-4 clinical-shadow flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Gross Amount (₹)</h2>
+              <span class="w-8 h-8 rounded-button bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_balance_wallet</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between gap-2">
+              <p id="kpi-gross" class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹2,84,650</p>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums whitespace-nowrap" data-design-text-token="label-sm">100%</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Billed value before concessions</p>
+          </article>
+
+          <!-- KPI 3: Discount -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-4 clinical-shadow flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Discount (₹)</h2>
+              <span class="w-8 h-8 rounded-button bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">percent</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between gap-2">
+              <p id="kpi-discount" class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹14,200</p>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums whitespace-nowrap" data-design-text-token="label-sm">5.0% avg</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Staff, senior &amp; camp waivers</p>
+          </article>
+
+          <!-- KPI 4: Net Collection -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-4 clinical-shadow flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Net Collection (₹)</h2>
+              <span class="w-8 h-8 rounded-button bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">paid</span>
+              </span>
+            </header>
+            <div class="flex items-center justify-between gap-2">
+              <p id="kpi-net" class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹2,70,450</p>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm tabular-nums whitespace-nowrap" data-design-text-token="label-sm">+9.4%</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Net realizable lab revenue</p>
+          </article>
+        </section>
+
+        <!-- Clean Visualization Row: Compact Horizontal Bar Chart of Collection by Payment Mode -->
+        <section aria-label="Collection by Payment Mode" data-component-id="card-chart" data-component-type="card" data-component-variant="chart" class="bg-surface-card border border-outline-variant rounded-card p-4 clinical-shadow flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Collection by Payment Mode</h2>
+              <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">(Net ₹2,70,450 across 148 bills)</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+                <span>Settled: ₹2,49,450</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-warning"></span>
+                <span>Credit Due: ₹21,000</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- UPI -->
+            <div class="flex flex-col gap-1.5 p-3 rounded-button bg-surface-subtle border border-outline-variant">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">UPI</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">₹1,18,400 (43.8%)</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-surface-muted overflow-hidden">
+                <div class="h-full rounded-full bg-secondary" style="width: 43.8%"></div>
+              </div>
+            </div>
+
+            <!-- Cash -->
+            <div class="flex flex-col gap-1.5 p-3 rounded-button bg-surface-subtle border border-outline-variant">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Cash</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">₹86,250 (31.9%)</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-surface-muted overflow-hidden">
+                <div class="h-full rounded-full bg-primary" style="width: 31.9%"></div>
+              </div>
+            </div>
+
+            <!-- Card -->
+            <div class="flex flex-col gap-1.5 p-3 rounded-button bg-surface-subtle border border-outline-variant">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Card</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">₹44,800 (16.6%)</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-surface-muted overflow-hidden">
+                <div class="h-full rounded-full bg-brand-teal" style="width: 16.6%"></div>
+              </div>
+            </div>
+
+            <!-- Credit -->
+            <div class="flex flex-col gap-1.5 p-3 rounded-button bg-surface-subtle border border-outline-variant">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Credit</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">₹21,000 (7.7%)</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-surface-muted overflow-hidden">
+                <div class="h-full rounded-full bg-warning" style="width: 7.7%"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Data Table: Sortable Columns, Zebra Striping, Sticky Header, Bold Grand Total Footer -->
+        <section aria-label="Report Data Table" data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-surface-card border border-outline-variant rounded-card clinical-shadow overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 id="table-heading" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Bill Wise Summary Register</h2>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-muted text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10 of 148 rows</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Click any column header to sort</p>
+          </div>
+
+          <div class="overflow-x-auto max-h-[420px] overflow-y-auto">
+            <table id="report-table" class="w-full text-left border-collapse min-w-[1020px]">
+              <thead class="sticky top-0 z-10 bg-surface-subtle border-b border-outline-variant">
+                <tr>
+                  <th scope="col" aria-sort="descending" data-sort-col="0" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center gap-1">Bill No <span class="material-symbols-outlined text-body-sm" aria-hidden="true">arrow_downward</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="1" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center gap-1">Date &amp; Time <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="2" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center gap-1">Patient Name <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="3" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center gap-1">Type <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="4" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center gap-1">Section <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="5" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center gap-1">Referred Doctor <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="6" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center gap-1">Mode <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="7" data-sort-type="num" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center justify-end gap-1">Gross (₹) <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="8" data-sort-type="num" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center justify-end gap-1">Discount (₹) <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="9" data-sort-type="num" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center justify-end gap-1">Net (₹) <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                  <th scope="col" aria-sort="none" data-sort-col="10" class="sortable-th cursor-pointer select-none px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap hover:text-on-surface">
+                    <span class="inline-flex items-center gap-1">User <span class="material-symbols-outlined text-body-sm text-on-surface-muted" aria-hidden="true">unfold_more</span></span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="report-tbody" class="divide-y divide-outline-variant">
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26137</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec, 11:42 AM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Aravindhan S.</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">OP</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Biochemistry</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. K. Raghavan</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">UPI</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="2450">2,450.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="150">150.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="2300">2,300.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">gmhhospital</td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26136</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec, 11:18 AM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Lakshmi Narayanan</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">IP</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Hematology</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. S. Meenakshi</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Credit</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="4800">4,800.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="0">0.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="4800">4,800.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">Priya R.</td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26135</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec, 10:55 AM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Kavitha Balasubramanian</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-muted text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Lab</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Microbiology</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. A. Venkatesh</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Cash</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="1850">1,850.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="100">100.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="1750">1,750.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">Karthik M.</td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26134</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec, 10:30 AM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Muthukumar R.</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">OP</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Pathology</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. P. Nandini</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Card</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="3600">3,600.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="200">200.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="3400">3,400.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">Anitha S.</td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26133</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec, 09:50 AM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Revathi Sundaram</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">OP</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Serology</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. K. Raghavan</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">UPI</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="1400">1,400.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="0">0.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="1400">1,400.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">gmhhospital</td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26132</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">27 Dec, 06:15 PM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Subramanian V.</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">IP</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Biochemistry</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. S. Meenakshi</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Credit</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="5200">5,200.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="250">250.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="4950">4,950.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">Priya R.</td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26131</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">27 Dec, 04:40 PM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Deepika Krishnan</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-muted text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Lab</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Hematology</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. A. Venkatesh</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Cash</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="950">950.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="50">50.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="900">900.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">Karthik M.</td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26130</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">27 Dec, 03:12 PM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Senthil Nathan</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">OP</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Biochemistry</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. P. Nandini</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">UPI</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="3100">3,100.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="150">150.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="2950">2,950.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">Anitha S.</td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26129</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">27 Dec, 01:05 PM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Anandhi Rajagopal</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">OP</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Pathology</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. K. Raghavan</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Card</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="2750">2,750.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="100">100.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="2650">2,650.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">gmhhospital</td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/25 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">GMH-LB-26128</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">27 Dec, 11:20 AM</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Prakashamoorthy T.</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-muted text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Lab</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Microbiology</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. S. Meenakshi</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Cash</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-val="1600">1,600.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap" data-val="0">0.00</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap" data-val="1600">1,600.00</td>
+                  <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">Karthik M.</td>
+                </tr>
+              </tbody>
+              <tfoot class="sticky bottom-0 z-10 bg-surface-muted border-t-2 border-outline">
+                <tr>
+                  <td colspan="7" class="px-4 py-3 font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">Grand Total (All 148 Matching Bills)</td>
+                  <td class="px-4 py-3 font-headline text-title-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-design-text-token="title-sm">₹2,84,650.00</td>
+                  <td class="px-4 py-3 font-headline text-title-sm text-warning text-right tabular-nums whitespace-nowrap" data-design-text-token="title-sm">₹14,200.00</td>
+                  <td class="px-4 py-3 font-headline text-title-sm text-secondary text-right tabular-nums whitespace-nowrap" data-design-text-token="title-sm">₹2,70,450.00</td>
+                  <td class="px-4 py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="label-sm">Verified</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const reportMeta = {
+        'Bill Wise Summary': {
+          subtitle: 'Detailed bill-by-bill lab collection breakdown with gross, discount, and net settlement figures',
+          tableHeading: 'Bill Wise Summary Register'
+        },
+        'Credit Collection Report': {
+          subtitle: 'Outstanding and settled IP/TPA/corporate credit lab bills with collection status',
+          tableHeading: 'Credit Collection Register'
+        },
+        'Description Wise': {
+          subtitle: 'Test and investigation description-wise volume, gross billing, and net revenue',
+          tableHeading: 'Description Wise Collection Register'
+        },
+        'Doctor Wise Summary': {
+          subtitle: 'Consultant and ordering doctor-wise lab billing volume and net collection totals',
+          tableHeading: 'Doctor Wise Collection Summary'
+        },
+        'Payment Mode Wise Collection': {
+          subtitle: 'Reconciliation of Cash, UPI, Card, and Credit lab receipts across shifts',
+          tableHeading: 'Payment Mode Wise Breakdown'
+        },
+        'Refer Doctor Wise Description': {
+          subtitle: 'Itemized lab investigations grouped by referring physician',
+          tableHeading: 'Refer Doctor Wise Test Description'
+        },
+        'Referred Wise Summary': {
+          subtitle: 'External clinic and referral partner summary with net payable/receivable totals',
+          tableHeading: 'Referred Wise Collection Summary'
+        },
+        'Section Wise Summary': {
+          subtitle: 'Departmental revenue across Biochemistry, Hematology, Microbiology, Pathology, and Serology',
+          tableHeading: 'Section Wise Collection Summary'
+        },
+        'Term Wise Collection': {
+          subtitle: 'Billing term-wise (OP, IP, Walk-in Lab, Health Package) collection totals',
+          tableHeading: 'Term Wise Collection Summary'
+        },
+        'Term Wise Collection Date Wise': {
+          subtitle: 'Day-by-day collection trend broken down by billing term',
+          tableHeading: 'Term Wise Collection (Date Wise)'
+        },
+        'User Wise Collection Summary': {
+          subtitle: 'Cashier and billing desk user-wise shift collection and handover summary',
+          tableHeading: 'User Wise Collection Summary'
+        }
+      };
+
+      const navButtons = document.querySelectorAll('.report-nav-btn');
+      const titleEl = document.getElementById('active-report-title');
+      const subtitleEl = document.getElementById('active-report-subtitle');
+      const tableHeadingEl = document.getElementById('table-heading');
+
+      navButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const reportName = btn.getAttribute('data-report');
+          navButtons.forEach((b) => {
+            b.classList.remove('bg-primary-container', 'text-on-primary-container');
+            b.classList.add('text-on-surface-variant', 'hover:bg-surface-subtle', 'hover:text-on-surface');
+            b.removeAttribute('aria-current');
+          });
+          btn.classList.remove('text-on-surface-variant', 'hover:bg-surface-subtle', 'hover:text-on-surface');
+          btn.classList.add('bg-primary-container', 'text-on-primary-container');
+          btn.setAttribute('aria-current', 'page');
+
+          if (reportMeta[reportName]) {
+            titleEl.textContent = reportName;
+            subtitleEl.textContent = reportMeta[reportName].subtitle;
+            tableHeadingEl.textContent = reportMeta[reportName].tableHeading;
+          }
+        });
+      });
+
+      // Column Sorting
+      const tbody = document.getElementById('report-tbody');
+      const headers = document.querySelectorAll('.sortable-th');
+      headers.forEach((th) => {
+        th.addEventListener('click', () => {
+          const colIdx = parseInt(th.getAttribute('data-sort-col'), 10);
+          const isNum = th.getAttribute('data-sort-type') === 'num';
+          const currentSort = th.getAttribute('aria-sort');
+          const nextDir = currentSort === 'ascending' ? 'descending' : 'ascending';
+
+          headers.forEach((h) => {
+            h.setAttribute('aria-sort', 'none');
+            const icon = h.querySelector('.material-symbols-outlined');
+            if (icon) {
+              icon.textContent = 'unfold_more';
+              icon.classList.add('text-on-surface-muted');
+            }
+          });
+
+          th.setAttribute('aria-sort', nextDir);
+          const activeIcon = th.querySelector('.material-symbols-outlined');
+          if (activeIcon) {
+            activeIcon.textContent = nextDir === 'ascending' ? 'arrow_upward' : 'arrow_downward';
+            activeIcon.classList.remove('text-on-surface-muted');
+          }
+
+          const rows = Array.from(tbody.querySelectorAll('tr'));
+          rows.sort((a, b) => {
+            const cellA = a.children[colIdx];
+            const cellB = b.children[colIdx];
+            if (isNum) {
+              const numA = parseFloat(cellA.getAttribute('data-val') || '0');
+              const numB = parseFloat(cellB.getAttribute('data-val') || '0');
+              return nextDir === 'ascending' ? numA - numB : numB - numA;
+            }
+            const textA = cellA.textContent.trim().toLowerCase();
+            const textB = cellB.textContent.trim().toLowerCase();
+            return nextDir === 'ascending'
+              ? textA.localeCompare(textB)
+              : textB.localeCompare(textA);
+          });
+          rows.forEach((r) => tbody.appendChild(r));
+        });
+      });
+
+      // Reset Filters
+      document.getElementById('reset-filters-btn').addEventListener('click', () => {
+        document.getElementById('filter-from').value = '2026-12-01';
+        document.getElementById('filter-to').value = '2026-12-28';
+        document.getElementById('filter-section').value = 'all';
+        document.getElementById('filter-doctor').value = 'all';
+        document.getElementById('filter-mode').value = 'all';
+        document.getElementById('filter-user').value = 'all';
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-navy: #0C4A6E;
+  --color-brand-teal: #0D9488;
+  --color-primary: #0C4A6E;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #E0F2FE;
+  --color-on-primary-container: #0C4A6E;
+  --color-secondary: #0F766E;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #CCFBF1;
+  --color-on-secondary-container: #115E59;
+  --color-surface: #F8FAFC;
+  --color-surface-card: #FFFFFF;
+  --color-surface-subtle: #F8FAFC;
+  --color-surface-muted: #F1F5F9;
+  --color-on-surface: #0F172A;
+  --color-on-surface-variant: #475569;
+  --color-on-surface-muted: #64748B;
+  --color-outline: #CBD5E1;
+  --color-outline-variant: #E2E8F0;
+  --color-success: #047857;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #ECFDF5;
+  --color-on-success-container: #065F46;
+  --color-warning: #B45309;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FFFBEB;
+  --color-on-warning-container: #92400E;
+  --color-error: #BE123C;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFF1F2;
+  --color-on-error-container: #9F1239;
+
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 6px;
+  --radius-button: 8px;
+  --radius-card: 12px;
+  --radius-lg: 14px;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+.clinical-shadow {
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 1px 3px rgba(15, 23, 42, 0.02);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.web-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.web-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.web-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+.web-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+@media print {
+  html,
+  body {
+    background: #FFFFFF !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  @page {
+    margin: 12mm;
+  }
+}

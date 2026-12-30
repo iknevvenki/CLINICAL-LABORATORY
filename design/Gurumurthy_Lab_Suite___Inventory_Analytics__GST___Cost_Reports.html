@@ -1,0 +1,662 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gurumurthy Lab Suite — Inventory Analytics, GST &amp; Cost Reports</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="827b9b91fe6e9718===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0C4A6E',
+        'brand-teal': '#0D9488',
+        'primary': '#0C4A6E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E0F2FE',
+        'on-primary-container': '#0C4A6E',
+        'secondary': '#0F766E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CCFBF1',
+        'on-secondary-container': '#115E59',
+        'surface': '#F5F8FA',
+        'surface-card': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'surface-muted': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'on-surface-variant': '#475569',
+        'on-surface-muted': '#627188',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#047857',
+        'on-success': '#FFFFFF',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#BE123C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFF1F2',
+        'on-error-container': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'button': '8px',
+        'card': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .clinical-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Brand Accent Strip (#0C4A6E to #0D9488) -->
+    <div class="h-1 w-full bg-gradient-to-r from-brand-navy to-brand-teal shrink-0"></div>
+
+    <!-- Top Horizontal Navigation Bar (Shell Parity with V26.18 Screens) -->
+    <header class="h-16 bg-gradient-to-r from-brand-navy via-brand-navy to-secondary text-on-primary px-gutter-md flex items-center justify-between gap-gutter-sm sticky top-0 z-30 shadow-sm">
+
+      <!-- Left: Hospital Logo + Title + V26.18 Badge -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-button bg-primary border border-surface-card/25 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-md text-on-primary" aria-hidden="true">local_hospital</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex flex-col leading-tight">
+            <span class="font-headline text-label-md text-on-primary tracking-tight whitespace-nowrap" data-design-text-token="label-md">GURUMURTHY</span>
+            <span class="font-label text-label-sm text-primary-container tracking-tight whitespace-nowrap" data-design-text-token="label-sm">MULTISPECIALITY HOSPITAL</span>
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm whitespace-nowrap" data-design-text-token="mono-sm">V26.18</span>
+        </div>
+      </div>
+
+      <!-- Center: Horizontal Menu with "Inventory Reports" Active -->
+      <nav aria-label="Main Menu" class="hidden lg:flex items-center gap-0 min-w-0">
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Transactions</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Lab Inventory</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Accounts</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Billing Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" aria-current="page" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button bg-primary/80 text-on-primary font-label text-label-md hover:bg-primary transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Inventory Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Masters</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Admin</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+      </nav>
+
+      <!-- Right: User Chip + Support + Logout -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-button bg-primary border border-surface-card/25">
+          <span class="material-symbols-outlined text-title-sm text-primary-container" aria-hidden="true">account_circle</span>
+          <span class="font-mono text-mono-sm text-on-primary whitespace-nowrap" data-design-text-token="mono-sm">gmhhospital</span>
+        </div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Hospital IT &amp; Lab Support" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+        </button>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Logout" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Category Tab Bar -->
+    <div class="bg-surface-card border-b border-outline-variant sticky top-16 z-20">
+      <div class="max-w-[1440px] w-full mx-auto px-gutter-lg overflow-x-auto">
+        <div role="tablist" aria-label="Inventory Report Categories" class="flex items-center gap-1 py-2 min-w-max">
+          <button type="button" role="tab" aria-selected="true" data-cat-tab="Monthwise Summary" class="inv-cat-tab px-3 py-1.5 rounded-button font-label text-label-md bg-primary-container text-on-primary-container transition-colors duration-state-change whitespace-nowrap">Monthwise Summary</button>
+          <button type="button" role="tab" aria-selected="false" data-cat-tab="GST Reports" class="inv-cat-tab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">GST Reports</button>
+          <button type="button" role="tab" aria-selected="false" data-cat-tab="Cost of Sales" class="inv-cat-tab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Cost of Sales</button>
+          <button type="button" role="tab" aria-selected="false" data-cat-tab="Purchase" class="inv-cat-tab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Purchase</button>
+          <button type="button" role="tab" aria-selected="false" data-cat-tab="Sales" class="inv-cat-tab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Sales</button>
+          <button type="button" role="tab" aria-selected="false" data-cat-tab="Stock Reports" class="inv-cat-tab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Stock Reports</button>
+        </div>
+
+        <!-- GST Pill Sub-Tabs (Shown when GST Reports is active) -->
+        <div id="gst-subtabs-bar" hidden class="flex items-center gap-1.5 pb-2.5 pt-1 border-t border-outline-variant overflow-x-auto">
+          <span class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider mr-1" data-design-text-token="label-sm">GST Returns:</span>
+          <button type="button" data-gst-tab="GSTR-1" class="gst-pill-tab px-2.5 py-1 rounded-full bg-secondary text-on-secondary font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">GSTR-1</button>
+          <button type="button" data-gst-tab="GSTR-1 Detail" class="gst-pill-tab px-2.5 py-1 rounded-full bg-surface-muted text-on-surface-variant hover:text-on-surface font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">GSTR-1 Detail</button>
+          <button type="button" data-gst-tab="GSTR-1 HSN Wise" class="gst-pill-tab px-2.5 py-1 rounded-full bg-surface-muted text-on-surface-variant hover:text-on-surface font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">GSTR-1 HSN Wise</button>
+          <button type="button" data-gst-tab="GSTR-1 Summary" class="gst-pill-tab px-2.5 py-1 rounded-full bg-surface-muted text-on-surface-variant hover:text-on-surface font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">GSTR-1 Summary</button>
+          <button type="button" data-gst-tab="GSTR-2" class="gst-pill-tab px-2.5 py-1 rounded-full bg-surface-muted text-on-surface-variant hover:text-on-surface font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">GSTR-2</button>
+          <button type="button" data-gst-tab="GSTR-2 Detail" class="gst-pill-tab px-2.5 py-1 rounded-full bg-surface-muted text-on-surface-variant hover:text-on-surface font-label text-label-sm whitespace-nowrap transition-colors duration-state-change">GSTR-2 Detail</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto p-gutter-lg flex flex-col gap-gutter-md">
+
+      <!-- Page Header -->
+      <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-0.5">
+          <div class="flex items-center gap-2">
+            <h1 id="active-inv-title" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Monthwise Purchase &amp; Sales</h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">GST Ready</span>
+          </div>
+          <p id="active-inv-subtitle" class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Monthly reagent procurement, lab issues, cost of sales (MISC), and HSN-wise GST reconciliation</p>
+        </div>
+
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-button bg-surface-card border border-outline-variant font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+          <span class="material-symbols-outlined text-title-sm text-primary" aria-hidden="true">verified</span>
+          <span>GSTIN: 33AABCG4821K1Z9</span>
+        </span>
+      </section>
+
+      <!-- Filter Bar -->
+      <section aria-label="Analytics &amp; GST Filters" class="bg-surface-card border border-outline-variant rounded-card p-4 clinical-shadow flex flex-wrap items-end justify-between gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 flex-1 min-w-[280px]">
+          <!-- Financial Year -->
+          <div class="flex flex-col gap-1">
+            <label for="inv-fy" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Financial Year</label>
+            <select id="inv-fy" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+              <option value="2026-27">FY 2026–27</option>
+              <option value="2025-26">FY 2025–26</option>
+            </select>
+          </div>
+
+          <!-- Month Range -->
+          <div class="flex flex-col gap-1">
+            <label for="inv-months" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Month Range</label>
+            <select id="inv-months" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+              <option value="dec">December 2026</option>
+              <option value="q3">Oct – Dec 2026 (Q3)</option>
+              <option value="h2">Jul – Dec 2026 (6 Months)</option>
+            </select>
+          </div>
+
+          <!-- Tax Rate -->
+          <div class="flex flex-col gap-1">
+            <label for="inv-tax-rate" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">GST Tax Rate</label>
+            <select id="inv-tax-rate" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+              <option value="all">All Tax Slabs (0%–18%)</option>
+              <option value="0">0% Exempt</option>
+              <option value="5">5% GST</option>
+              <option value="12">12% GST</option>
+              <option value="18">18% GST</option>
+            </select>
+          </div>
+
+          <!-- HSN Code Search -->
+          <div class="flex flex-col gap-1">
+            <label for="inv-hsn" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">HSN Code Search</label>
+            <div class="relative">
+              <span class="material-symbols-outlined text-title-sm text-on-surface-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="inv-hsn" type="text" placeholder="Search HSN (e.g. 3822)..." class="w-full rounded-button border-outline bg-surface-card text-on-surface placeholder:text-on-surface-muted font-body text-body-sm focus:border-primary focus:ring-primary py-2 pl-8 pr-2.5">
+            </div>
+          </div>
+        </div>
+
+        <!-- Export JSON / Excel / PDF -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-button bg-secondary text-on-secondary font-label text-label-md hover:bg-primary transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">data_object</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Export JSON</span>
+          </button>
+          <button data-component-id="button-outline" data-component-type="button" data-component-variant="outline" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-button bg-surface-card border border-outline text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-sm text-success" aria-hidden="true">table_view</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Excel</span>
+          </button>
+          <button data-component-id="button-outline" data-component-type="button" data-component-variant="outline" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-button bg-surface-card border border-outline text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-sm text-error" aria-hidden="true">picture_as_pdf</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">PDF</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4 KPI Cards -->
+      <section aria-label="Inventory &amp; GST Metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+        <!-- KPI 1: Monthly Purchases -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Monthly Purchases (₹)</h2>
+            <span class="w-8 h-8 rounded-button bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_cart</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹6,84,200</p>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums whitespace-nowrap" data-design-text-token="label-sm">+6.2%</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">42 supplier GRNs posted</p>
+        </article>
+
+        <!-- KPI 2: Monthly Sales / Issues -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Monthly Sales / Issues (₹)</h2>
+            <span class="w-8 h-8 rounded-button bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">trending_up</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹8,42,500</p>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm tabular-nums whitespace-nowrap" data-design-text-token="label-sm">+11.4%</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Lab consumption &amp; kit issues</p>
+        </article>
+
+        <!-- KPI 3: Total Input GST (GSTR-2) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Total Input GST (GSTR-2)</h2>
+            <span class="w-8 h-8 rounded-button bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">input</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹64,180</p>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">ITC Eligible</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">CGST ₹32,090 · SGST ₹32,090</p>
+        </article>
+
+        <!-- KPI 4: Total Output GST (GSTR-1) -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Total Output GST (GSTR-1)</h2>
+            <span class="w-8 h-8 rounded-button bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">output</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹78,940</p>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums whitespace-nowrap" data-design-text-token="label-sm">Net ₹14,760</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">CGST ₹39,470 · SGST ₹39,470</p>
+        </article>
+      </section>
+
+      <!-- Side-by-Side Chart & Summary -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-stretch">
+
+        <!-- Left (2/3): Grouped Bar Chart (Monthly Purchase vs Sales vs Cost of Sales) -->
+        <article data-component-id="card-chart" data-component-type="card" data-component-variant="chart" class="lg:col-span-2 bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Monthly Purchase vs. Sales vs. Cost of Sales</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">6-month comparison (₹ in Lakhs) · Jul – Dec 2026</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">
+                <span class="w-2.5 h-2.5 rounded-sm bg-primary"></span>Purchases
+              </span>
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">
+                <span class="w-2.5 h-2.5 rounded-sm bg-secondary"></span>Sales / Issues
+              </span>
+              <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">
+                <span class="w-2.5 h-2.5 rounded-sm bg-warning"></span>Cost of Sales
+              </span>
+            </div>
+          </div>
+
+          <!-- Clean Grouped Bar Chart -->
+          <div class="grid grid-cols-6 gap-3 pt-2 items-end h-44 border-b border-outline-variant pb-2">
+            <!-- Jul -->
+            <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+              <div class="flex items-end gap-1 h-32 w-full justify-center">
+                <div class="w-3.5 rounded-t bg-primary" style="height: 62%" title="Purchases: ₹5.6L"></div>
+                <div class="w-3.5 rounded-t bg-secondary" style="height: 76%" title="Sales: ₹6.9L"></div>
+                <div class="w-3.5 rounded-t bg-warning" style="height: 54%" title="Cost: ₹4.9L"></div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Jul</span>
+            </div>
+            <!-- Aug -->
+            <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+              <div class="flex items-end gap-1 h-32 w-full justify-center">
+                <div class="w-3.5 rounded-t bg-primary" style="height: 68%" title="Purchases: ₹6.1L"></div>
+                <div class="w-3.5 rounded-t bg-secondary" style="height: 82%" title="Sales: ₹7.4L"></div>
+                <div class="w-3.5 rounded-t bg-warning" style="height: 59%" title="Cost: ₹5.3L"></div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Aug</span>
+            </div>
+            <!-- Sep -->
+            <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+              <div class="flex items-end gap-1 h-32 w-full justify-center">
+                <div class="w-3.5 rounded-t bg-primary" style="height: 64%" title="Purchases: ₹5.8L"></div>
+                <div class="w-3.5 rounded-t bg-secondary" style="height: 79%" title="Sales: ₹7.1L"></div>
+                <div class="w-3.5 rounded-t bg-warning" style="height: 56%" title="Cost: ₹5.1L"></div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Sep</span>
+            </div>
+            <!-- Oct -->
+            <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+              <div class="flex items-end gap-1 h-32 w-full justify-center">
+                <div class="w-3.5 rounded-t bg-primary" style="height: 74%" title="Purchases: ₹6.6L"></div>
+                <div class="w-3.5 rounded-t bg-secondary" style="height: 88%" title="Sales: ₹7.9L"></div>
+                <div class="w-3.5 rounded-t bg-warning" style="height: 63%" title="Cost: ₹5.7L"></div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Oct</span>
+            </div>
+            <!-- Nov -->
+            <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+              <div class="flex items-end gap-1 h-32 w-full justify-center">
+                <div class="w-3.5 rounded-t bg-primary" style="height: 71%" title="Purchases: ₹6.4L"></div>
+                <div class="w-3.5 rounded-t bg-secondary" style="height: 84%" title="Sales: ₹7.6L"></div>
+                <div class="w-3.5 rounded-t bg-warning" style="height: 61%" title="Cost: ₹5.5L"></div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Nov</span>
+            </div>
+            <!-- Dec -->
+            <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+              <div class="flex items-end gap-1 h-32 w-full justify-center">
+                <div class="w-3.5 rounded-t bg-primary" style="height: 76%" title="Purchases: ₹6.84L"></div>
+                <div class="w-3.5 rounded-t bg-secondary" style="height: 94%" title="Sales: ₹8.42L"></div>
+                <div class="w-3.5 rounded-t bg-warning" style="height: 68%" title="Cost: ₹6.12L"></div>
+              </div>
+              <span class="font-mono text-mono-sm text-on-surface font-semibold" data-design-text-token="mono-sm">Dec</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Right (1/3): Cost & GST Summary + Quick Links -->
+        <article data-component-id="card-summary" data-component-type="card" data-component-variant="summary" class="bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Cost &amp; GST Summary</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Reconciled</span>
+          </div>
+
+          <div class="flex flex-col gap-2.5">
+            <div class="flex items-center justify-between py-1.5 border-b border-outline-variant">
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Cost of Sales (MISC)</span>
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">₹6,12,400</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-outline-variant">
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Gross Operating Margin</span>
+              <span class="font-mono text-mono-sm text-success tabular-nums" data-design-text-token="mono-sm">27.3%</span>
+            </div>
+            <div class="flex items-center justify-between py-1.5 border-b border-outline-variant">
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Net GST Payable (Out − In)</span>
+              <span class="font-mono text-mono-sm text-warning tabular-nums" data-design-text-token="mono-sm">₹14,760</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5 pt-1">
+            <span class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Quick Report Shortcuts</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="px-2.5 py-1 rounded-button bg-surface-subtle border border-outline-variant text-primary hover:bg-primary-container font-label text-label-sm transition-colors duration-state-change">Purchase Reports</button>
+              <button type="button" class="px-2.5 py-1 rounded-button bg-surface-subtle border border-outline-variant text-primary hover:bg-primary-container font-label text-label-sm transition-colors duration-state-change">Sales Reports</button>
+              <button type="button" class="px-2.5 py-1 rounded-button bg-surface-subtle border border-outline-variant text-primary hover:bg-primary-container font-label text-label-sm transition-colors duration-state-change">Stock Reports</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Clean Tax-Ready Table -->
+      <section aria-label="HSN Wise GST Summary Table" data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-surface-card border border-outline-variant rounded-card clinical-shadow overflow-hidden flex flex-col">
+        <div class="px-4 py-3 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 id="gst-table-heading" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">GSTR-1 HSN Wise Tax Summary</h2>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6 HSN Groups</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">December 2026 · Tax-ready GST return format</p>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[980px]">
+            <thead class="bg-surface-subtle border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap">HSN Code</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap">Description</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">Taxable Value (₹)</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">CGST (₹)</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">SGST (₹)</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">IGST (₹)</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">Total Tax (₹)</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">Invoice Count</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">38220019</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium">Biochemistry &amp; Hematology Diagnostic Reagents (12%)</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap">3,12,000.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">18,720.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">18,720.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-muted text-right tabular-nums whitespace-nowrap">0.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap">37,440.00</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface text-right tabular-nums whitespace-nowrap">68</td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">38220090</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium">Rapid Serology &amp; Immunoassay Test Kits (12%)</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap">1,84,500.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">11,070.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">11,070.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-muted text-right tabular-nums whitespace-nowrap">0.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap">22,140.00</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface text-right tabular-nums whitespace-nowrap">44</td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">90183100</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium">EDTA Vacutainers, Needles &amp; Syringes (12%)</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap">76,000.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">4,560.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">4,560.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-muted text-right tabular-nums whitespace-nowrap">0.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap">9,120.00</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface text-right tabular-nums whitespace-nowrap">31</td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">39269099</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium">Micropipette Tips &amp; Sample Cups (18%)</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap">38,000.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">3,420.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">3,420.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-muted text-right tabular-nums whitespace-nowrap">0.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap">6,840.00</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface text-right tabular-nums whitespace-nowrap">19</td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">70179090</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium">Borosilicate Slides &amp; Lab Glassware (18%)</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap">14,000.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">1,260.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">1,260.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-muted text-right tabular-nums whitespace-nowrap">0.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap">2,520.00</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface text-right tabular-nums whitespace-nowrap">12</td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-4 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">30021500</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium">Blood Grouping Antisera &amp; Controls (5%)</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface text-right tabular-nums whitespace-nowrap">17,600.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">440.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant text-right tabular-nums whitespace-nowrap">440.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface-muted text-right tabular-nums whitespace-nowrap">0.00</td>
+                <td class="px-4 py-3 font-body text-body-sm text-on-surface font-semibold text-right tabular-nums whitespace-nowrap">880.00</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface text-right tabular-nums whitespace-nowrap">10</td>
+              </tr>
+            </tbody>
+            <tfoot class="bg-surface-muted border-t-2 border-outline">
+              <tr>
+                <td colspan="2" class="px-4 py-3 font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">Total Taxable &amp; GST Summary</td>
+                <td class="px-4 py-3 font-headline text-title-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-design-text-token="title-sm">₹6,42,100.00</td>
+                <td class="px-4 py-3 font-headline text-title-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-design-text-token="title-sm">₹39,470.00</td>
+                <td class="px-4 py-3 font-headline text-title-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-design-text-token="title-sm">₹39,470.00</td>
+                <td class="px-4 py-3 font-headline text-title-sm text-on-surface-muted text-right tabular-nums whitespace-nowrap" data-design-text-token="title-sm">₹0.00</td>
+                <td class="px-4 py-3 font-headline text-title-sm text-secondary text-right tabular-nums whitespace-nowrap" data-design-text-token="title-sm">₹78,940.00</td>
+                <td class="px-4 py-3 font-headline text-title-sm text-on-surface text-right tabular-nums whitespace-nowrap" data-design-text-token="title-sm">184</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const catTabs = document.querySelectorAll('.inv-cat-tab');
+      const gstSubBar = document.getElementById('gst-subtabs-bar');
+      const titleEl = document.getElementById('active-inv-title');
+      const subtitleEl = document.getElementById('active-inv-subtitle');
+      const tableHeadingEl = document.getElementById('gst-table-heading');
+
+      const catMeta = {
+        'Monthwise Summary': {
+          title: 'Monthwise Purchase & Sales',
+          subtitle: 'Monthly reagent procurement, lab issues, cost of sales (MISC), and HSN-wise GST reconciliation'
+        },
+        'GST Reports': {
+          title: 'GST Returns & Tax Reports',
+          subtitle: 'GSTR-1 outward tax, GSTR-2 input tax credit, and HSN-wise summary ready for JSON/Excel filing'
+        },
+        'Cost of Sales': {
+          title: 'Cost of Sales (MISC)',
+          subtitle: 'Departmental reagent consumption cost, batch valuation, and gross margin analytics'
+        },
+        'Purchase': {
+          title: 'Purchase Reports',
+          subtitle: 'Supplier-wise GRN register, purchase returns, and input tax credit breakdown'
+        },
+        'Sales': {
+          title: 'Sales & Issue Reports',
+          subtitle: 'Lab counter issues, internal ward requisitions, and department consumption register'
+        },
+        'Stock Reports': {
+          title: 'Stock Valuation & Aging Reports',
+          subtitle: 'Closing stock valuation, batch expiry tracking, and slow-moving reagent analysis'
+        }
+      };
+
+      catTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const name = tab.getAttribute('data-cat-tab');
+          catTabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.classList.remove('bg-primary-container', 'text-on-primary-container');
+            t.classList.add('text-on-surface-variant', 'hover:bg-surface-subtle', 'hover:text-on-surface');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.remove('text-on-surface-variant', 'hover:bg-surface-subtle', 'hover:text-on-surface');
+          tab.classList.add('bg-primary-container', 'text-on-primary-container');
+
+          if (name === 'GST Reports') {
+            gstSubBar.removeAttribute('hidden');
+          } else {
+            gstSubBar.setAttribute('hidden', '');
+          }
+
+          if (catMeta[name]) {
+            titleEl.textContent = catMeta[name].title;
+            subtitleEl.textContent = catMeta[name].subtitle;
+          }
+        });
+      });
+
+      const gstPills = document.querySelectorAll('.gst-pill-tab');
+      gstPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const gstName = pill.getAttribute('data-gst-tab');
+          gstPills.forEach((p) => {
+            p.classList.remove('bg-secondary', 'text-on-secondary');
+            p.classList.add('bg-surface-muted', 'text-on-surface-variant');
+          });
+          pill.classList.remove('bg-surface-muted', 'text-on-surface-variant');
+          pill.classList.add('bg-secondary', 'text-on-secondary');
+          tableHeadingEl.textContent = gstName + ' Tax Summary';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

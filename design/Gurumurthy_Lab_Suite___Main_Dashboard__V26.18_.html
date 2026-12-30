@@ -1,0 +1,687 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gurumurthy Lab Suite — Main Dashboard (V26.18)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="827b9b91fe6e9718===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0C4A6E',
+        'brand-teal': '#0D9488',
+        'primary': '#0C4A6E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E0F2FE',
+        'on-primary-container': '#0C4A6E',
+        'secondary': '#0F766E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CCFBF1',
+        'on-secondary-container': '#115E59',
+        'surface': '#F5F8FA',
+        'surface-card': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'surface-muted': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'on-surface-variant': '#475569',
+        'on-surface-muted': '#627188',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#047857',
+        'on-success': '#FFFFFF',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#BE123C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFF1F2',
+        'on-error-container': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'button': '8px',
+        'card': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .clinical-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Brand Accent Strip (#0C4A6E to #0D9488) -->
+    <div class="h-1 w-full bg-gradient-to-r from-brand-navy to-brand-teal shrink-0"></div>
+
+    <!-- Top Horizontal Navigation Bar -->
+    <header class="h-16 bg-gradient-to-r from-brand-navy via-brand-navy to-secondary text-on-primary px-gutter-md flex items-center justify-between gap-gutter-sm sticky top-0 z-30 shadow-sm">
+
+      <!-- Left: Hospital Logo + Title + V26.18 Badge -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-button bg-primary border border-surface-card/25 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-md text-on-primary" aria-hidden="true">local_hospital</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex flex-col leading-tight">
+            <span class="font-headline text-label-md text-on-primary tracking-tight whitespace-nowrap" data-design-text-token="label-md">GURUMURTHY</span>
+            <span class="font-label text-label-sm text-primary-container tracking-tight whitespace-nowrap" data-design-text-token="label-sm">MULTISPECIALITY HOSPITAL</span>
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm whitespace-nowrap" data-design-text-token="mono-sm">V26.18</span>
+        </div>
+      </div>
+
+      <!-- Center: Horizontal Menu with Dropdown Indicators -->
+      <nav aria-label="Main Menu" class="hidden lg:flex items-center gap-0 min-w-0">
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button bg-primary/80 text-on-primary font-label text-label-md hover:bg-primary transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Transactions</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Lab Inventory</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Accounts</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Billing Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Inventory Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Masters</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Admin</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+      </nav>
+
+      <!-- Right: User Chip + Support + Logout -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-button bg-primary border border-surface-card/25">
+          <span class="material-symbols-outlined text-title-sm text-primary-container" aria-hidden="true">account_circle</span>
+          <span class="font-mono text-mono-sm text-on-primary whitespace-nowrap" data-design-text-token="mono-sm">gmhhospital</span>
+        </div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Hospital IT &amp; Lab Support" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+        </button>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Logout" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto p-gutter-lg flex flex-col gap-section">
+
+      <!-- Page Header Row: Title + Date Range Selector + Quick Actions -->
+      <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-0.5">
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Dashboard</h1>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Gurumurthy Lab Suite · Lab Billing &amp; Lab Inventory Control Center</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <!-- Date Range Selector -->
+          <div role="tablist" aria-label="Dashboard Date Range" class="inline-flex items-center p-1 rounded-button bg-surface-card border border-outline-variant clinical-shadow gap-1">
+            <button type="button" role="tab" aria-selected="true" data-range="today" class="range-tab px-3 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change whitespace-nowrap">Today</button>
+            <button type="button" role="tab" aria-selected="false" data-range="week" class="range-tab px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change whitespace-nowrap">This Week</button>
+            <button type="button" role="tab" aria-selected="false" data-range="month" class="range-tab px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change whitespace-nowrap">This Month</button>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="flex items-center gap-gutter-sm">
+            <!-- Secondary Outline: + Purchase Order -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2.5 rounded-button bg-surface-card text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change clinical-shadow whitespace-nowrap">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">+ Purchase Order</span>
+            </button>
+
+            <!-- Primary Teal: + New Lab Bill -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2.5 rounded-button bg-secondary text-on-secondary font-label text-label-lg hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change clinical-shadow whitespace-nowrap">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">+ New Lab Bill</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 KPI Summary Cards -->
+      <section aria-label="Key Performance Metrics" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+        <!-- KPI 1: Today's Lab Collections -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Today&#39;s Lab Collections</h2>
+            <span class="w-8 h-8 rounded-button bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-sm min-w-0">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹1,64,850</p>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm tabular-nums whitespace-nowrap shrink-0">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">+14.2%</span>
+            </span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted tabular-nums text-balance" data-design-text-token="body-sm">92 bills settled (Cash, UPI &amp; Card)</p>
+        </article>
+
+        <!-- KPI 2: Pending Lab Bills / Credit Due -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Pending Bills / Credit Due</h2>
+            <span class="w-8 h-8 rounded-button bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">pending_actions</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-sm min-w-0">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹24,320</p>
+            <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums whitespace-nowrap shrink-0">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">9 bills</span>
+            </span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted text-balance" data-design-text-token="body-sm">IPD credit &amp; corporate TPA dues</p>
+        </article>
+
+        <!-- KPI 3: Low Stock Reagents & Kits -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Low Stock Reagents &amp; Kits</h2>
+            <span class="w-8 h-8 rounded-button bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">inventory_2</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-sm min-w-0">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">6 Items</p>
+            <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm tabular-nums whitespace-nowrap shrink-0">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">2 Critical</span>
+            </span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted text-balance" data-design-text-token="body-sm">Below reorder threshold</p>
+        </article>
+
+        <!-- KPI 4: Monthly Purchase Value -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Monthly Purchase Value</h2>
+            <span class="w-8 h-8 rounded-button bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_shipping</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-gutter-sm min-w-0">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">₹4,82,400</p>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums whitespace-nowrap shrink-0">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">14 POs</span>
+            </span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted text-balance" data-design-text-token="body-sm">Dec 2026 supplier GRNs</p>
+        </article>
+      </section>
+
+      <!-- Middle Section: 2/3 Chart + 1/3 Quick Alerts -->
+      <section class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-stretch">
+
+        <!-- Left (2/3 width = 8 cols): Daily Lab Billing Collections vs. Inventory Purchases -->
+        <article data-component-id="card-chart" data-component-type="card" data-component-variant="elevated" class="xl:col-span-8 bg-surface-card border border-outline-variant rounded-card p-gutter-lg clinical-shadow flex flex-col justify-between gap-gutter-md">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Daily Lab Billing Collections vs. Inventory Purchases</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">30-day cashflow comparison (29 Nov – 28 Dec 2026)</p>
+            </div>
+
+            <div class="flex items-center gap-gutter-md">
+              <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-sm bg-brand-teal inline-block" aria-hidden="true"></span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Collections (₹)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-sm bg-brand-navy inline-block" aria-hidden="true"></span>
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Purchases (₹)</span>
+              </div>
+            </div>
+          </header>
+
+          <!-- Clean Inline SVG Dual-Series Area + Bar Chart -->
+          <div class="w-full overflow-hidden">
+            <svg viewBox="0 0 760 230" class="w-full h-56" role="img" aria-label="Chart comparing Daily Lab Billing Collections vs Inventory Purchases over the last 30 days">
+              <defs>
+                <linearGradient id="collectionsArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0D9488" stop-opacity="0.22"></stop>
+                  <stop offset="100%" stop-color="#0D9488" stop-opacity="0.01"></stop>
+                </linearGradient>
+              </defs>
+
+              <!-- Horizontal Gridlines & Y-Axis Labels -->
+              <g stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 3">
+                <line x1="52" y1="20" x2="744" y2="20"></line>
+                <line x1="52" y1="65" x2="744" y2="65"></line>
+                <line x1="52" y1="110" x2="744" y2="110"></line>
+                <line x1="52" y1="155" x2="744" y2="155"></line>
+              </g>
+              <line x1="52" y1="200" x2="744" y2="200" stroke="#CBD5E1" stroke-width="1"></line>
+
+              <g fill="#627188" font-family="Inter, sans-serif" font-size="11" text-anchor="end">
+                <text x="44" y="24">₹2.0L</text>
+                <text x="44" y="69">₹1.5L</text>
+                <text x="44" y="114">₹1.0L</text>
+                <text x="44" y="159">₹0.5L</text>
+                <text x="44" y="204">₹0</text>
+              </g>
+
+              <!-- Inventory Purchases Bars (Navy #0C4A6E) -->
+              <g fill="#0C4A6E" opacity="0.85">
+                <rect x="64" y="168" width="10" height="32" rx="2"></rect>
+                <rect x="110" y="150" width="10" height="50" rx="2"></rect>
+                <rect x="156" y="176" width="10" height="24" rx="2"></rect>
+                <rect x="202" y="138" width="10" height="62" rx="2"></rect>
+                <rect x="248" y="172" width="10" height="28" rx="2"></rect>
+                <rect x="294" y="156" width="10" height="44" rx="2"></rect>
+                <rect x="340" y="180" width="10" height="20" rx="2"></rect>
+                <rect x="386" y="128" width="10" height="72" rx="2"></rect>
+                <rect x="432" y="165" width="10" height="35" rx="2"></rect>
+                <rect x="478" y="158" width="10" height="42" rx="2"></rect>
+                <rect x="524" y="174" width="10" height="26" rx="2"></rect>
+                <rect x="570" y="140" width="10" height="60" rx="2"></rect>
+                <rect x="616" y="168" width="10" height="32" rx="2"></rect>
+                <rect x="662" y="160" width="10" height="40" rx="2"></rect>
+                <rect x="708" y="148" width="10" height="52" rx="2"></rect>
+              </g>
+
+              <!-- Lab Collections Area & Line (Teal #0D9488) -->
+              <path d="M 69 96 L 115 84 L 161 92 L 207 72 L 253 78 L 299 64 L 345 88 L 391 58 L 437 68 L 483 54 L 529 62 L 575 48 L 621 56 L 667 44 L 713 50 L 713 200 L 69 200 Z" fill="url(#collectionsArea)"></path>
+              <path d="M 69 96 L 115 84 L 161 92 L 207 72 L 253 78 L 299 64 L 345 88 L 391 58 L 437 68 L 483 54 L 529 62 L 575 48 L 621 56 L 667 44 L 713 50" fill="none" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+              <!-- Data Points -->
+              <g fill="#FFFFFF" stroke="#0D9488" stroke-width="2">
+                <circle cx="69" cy="96" r="3.5"></circle>
+                <circle cx="207" cy="72" r="3.5"></circle>
+                <circle cx="345" cy="88" r="3.5"></circle>
+                <circle cx="483" cy="54" r="3.5"></circle>
+                <circle cx="575" cy="48" r="3.5"></circle>
+                <circle cx="713" cy="50" r="4" fill="#0D9488"></circle>
+              </g>
+
+              <!-- X-Axis Dates -->
+              <g fill="#627188" font-family="Inter, sans-serif" font-size="11" text-anchor="middle">
+                <text x="69" y="218">29 Nov</text>
+                <text x="207" y="218">05 Dec</text>
+                <text x="345" y="218">11 Dec</text>
+                <text x="483" y="218">17 Dec</text>
+                <text x="621" y="218">23 Dec</text>
+                <text x="713" y="218">28 Dec</text>
+              </g>
+            </svg>
+          </div>
+        </article>
+
+        <!-- Right (1/3 width = 4 cols): Quick Alerts Panel -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="xl:col-span-4 bg-surface-card border border-outline-variant rounded-card clinical-shadow flex flex-col justify-between overflow-hidden">
+          <header class="p-gutter-lg border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Quick Alerts</h2>
+              <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Expiry, par-level &amp; IP credit actions</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">3 Active</span>
+          </header>
+
+          <div class="divide-y divide-outline-variant flex-1">
+            <!-- Alert 1: Expiring Reagents Soon -->
+            <div class="p-gutter-md flex items-start justify-between gap-gutter-md hover:bg-surface-subtle transition-colors duration-state-change">
+              <div class="flex items-start gap-3 min-w-0">
+                <span class="w-8 h-8 rounded-button bg-error-container text-on-error-container flex items-center justify-center shrink-0 mt-0.5">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">event_busy</span>
+                </span>
+                <div class="flex flex-col gap-0.5 min-w-0">
+                  <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Expiring Reagents Soon</span>
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Troponin-I Cassette (LOT-8841) · 15 days</span>
+                </div>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm whitespace-nowrap shrink-0" data-design-text-token="label-sm">2 Lots</span>
+            </div>
+
+            <!-- Alert 2: Low Stock Items -->
+            <div class="p-gutter-md flex items-start justify-between gap-gutter-md hover:bg-surface-subtle transition-colors duration-state-change">
+              <div class="flex items-start gap-3 min-w-0">
+                <span class="w-8 h-8 rounded-button bg-warning-container text-on-warning-container flex items-center justify-center shrink-0 mt-0.5">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">production_quantity_limits</span>
+                </span>
+                <div class="flex flex-col gap-0.5 min-w-0">
+                  <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Low Stock Items</span>
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">CBC Diluent 20L &amp; HbA1c Cartridge</span>
+                </div>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm whitespace-nowrap shrink-0" data-design-text-token="label-sm">6 Kits</span>
+            </div>
+
+            <!-- Alert 3: Pending IP Credit Settlements -->
+            <div class="p-gutter-md flex items-start justify-between gap-gutter-md hover:bg-surface-subtle transition-colors duration-state-change">
+              <div class="flex items-start gap-3 min-w-0">
+                <span class="w-8 h-8 rounded-button bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 mt-0.5">
+                  <span class="material-symbols-outlined text-title-sm" aria-hidden="true">account_balance_wallet</span>
+                </span>
+                <div class="flex flex-col gap-0.5 min-w-0">
+                  <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Pending IP Credit Settlements</span>
+                  <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Ward 3 &amp; ICU discharge bills awaiting clearance</span>
+                </div>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums whitespace-nowrap shrink-0" data-design-text-token="label-sm">₹24,320</span>
+            </div>
+          </div>
+
+          <footer class="p-gutter-md bg-surface-subtle border-t border-outline-variant flex items-center justify-between">
+            <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Updated 2 mins ago</span>
+            <a href="#alerts" class="font-label text-label-md text-primary hover:text-secondary transition-colors duration-state-change" data-design-text-token="label-md">Review All Alerts →</a>
+          </footer>
+        </article>
+      </section>
+
+      <!-- Bottom Section: Compact Recent Lab Transactions Table -->
+      <section class="bg-surface-card border border-outline-variant rounded-card clinical-shadow overflow-hidden flex flex-col">
+        <div class="p-gutter-lg border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Recent Lab Transactions</h2>
+            <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Latest OP, IP, and direct Lab diagnostic bills</p>
+          </div>
+          <a href="#all-transactions" class="font-label text-label-md text-primary hover:text-secondary transition-colors duration-state-change" data-design-text-token="label-md">Open Billing Register →</a>
+        </div>
+
+        <!-- COMPONENT: table-standard -->
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-subtle border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="py-3 px-gutter-md text-on-surface-variant font-label whitespace-nowrap">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Bill No</span>
+                </th>
+                <th scope="col" class="py-3 px-gutter-md text-on-surface-variant font-label whitespace-nowrap">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Patient Name</span>
+                </th>
+                <th scope="col" class="py-3 px-gutter-md text-on-surface-variant font-label whitespace-nowrap">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Type</span>
+                </th>
+                <th scope="col" class="py-3 px-gutter-md text-on-surface-variant font-label whitespace-nowrap">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Referred Doctor</span>
+                </th>
+                <th scope="col" class="py-3 px-gutter-md text-on-surface-variant font-label text-right whitespace-nowrap">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Amount (₹)</span>
+                </th>
+                <th scope="col" class="py-3 px-gutter-md text-on-surface-variant font-label whitespace-nowrap">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Payment Mode</span>
+                </th>
+                <th scope="col" class="py-3 px-gutter-md text-on-surface-variant font-label whitespace-nowrap">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Status</span>
+                </th>
+                <th scope="col" class="py-3 px-gutter-md text-on-surface-variant font-label text-right whitespace-nowrap">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Action</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                <td class="py-3 px-gutter-md font-mono text-on-surface whitespace-nowrap">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">GMH-LB-9042</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Aravindhan Krishnamurthy</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">OP</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Dr. S. Venkatesan (Cardiology)</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface text-right tabular-nums whitespace-nowrap">
+                  <span class="font-title text-title-sm tabular-nums" data-design-text-token="title-sm">₹3,250.00</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">UPI</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Paid</span>
+                  </span>
+                </td>
+                <td class="py-3 px-gutter-md text-right whitespace-nowrap">
+                  <button type="button" aria-label="Print bill GMH-LB-9042" class="inline-flex items-center justify-center w-8 h-8 rounded-button text-on-surface-variant hover:bg-surface-muted hover:text-on-surface transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">print</span>
+                  </button>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                <td class="py-3 px-gutter-md font-mono text-on-surface whitespace-nowrap">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">GMH-LB-9041</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Meenakshi Sundaram</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">IP</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Dr. R. Kavitha (General Medicine)</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface text-right tabular-nums whitespace-nowrap">
+                  <span class="font-title text-title-sm tabular-nums" data-design-text-token="title-sm">₹4,680.00</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">IP Credit</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-warning" aria-hidden="true"></span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Pending</span>
+                  </span>
+                </td>
+                <td class="py-3 px-gutter-md text-right whitespace-nowrap">
+                  <button type="button" aria-label="Print bill GMH-LB-9041" class="inline-flex items-center justify-center w-8 h-8 rounded-button text-on-surface-variant hover:bg-surface-muted hover:text-on-surface transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">print</span>
+                  </button>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                <td class="py-3 px-gutter-md font-mono text-on-surface whitespace-nowrap">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">GMH-LB-9040</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Bhuvaneswari Natarajan</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-surface-muted text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Lab</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Self / Walk-in</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface text-right tabular-nums whitespace-nowrap">
+                  <span class="font-title text-title-sm tabular-nums" data-design-text-token="title-sm">₹1,450.00</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Cash</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Paid</span>
+                  </span>
+                </td>
+                <td class="py-3 px-gutter-md text-right whitespace-nowrap">
+                  <button type="button" aria-label="Print bill GMH-LB-9040" class="inline-flex items-center justify-center w-8 h-8 rounded-button text-on-surface-variant hover:bg-surface-muted hover:text-on-surface transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">print</span>
+                  </button>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                <td class="py-3 px-gutter-md font-mono text-on-surface whitespace-nowrap">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">GMH-LB-9039</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Lakshmi Narayanan</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">IP</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Dr. M. Balasubramanian (Ortho)</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface text-right tabular-nums whitespace-nowrap">
+                  <span class="font-title text-title-sm tabular-nums" data-design-text-token="title-sm">₹5,120.00</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">TPA Credit</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-error" aria-hidden="true"></span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Overdue</span>
+                  </span>
+                </td>
+                <td class="py-3 px-gutter-md text-right whitespace-nowrap">
+                  <button type="button" aria-label="Print bill GMH-LB-9039" class="inline-flex items-center justify-center w-8 h-8 rounded-button text-on-surface-variant hover:bg-surface-muted hover:text-on-surface transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">print</span>
+                  </button>
+                </td>
+              </tr>
+
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                <td class="py-3 px-gutter-md font-mono text-on-surface whitespace-nowrap">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">GMH-LB-9038</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Divya Bharathi P.</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">OP</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Dr. N. Priya (OB-GYN)</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface text-right tabular-nums whitespace-nowrap">
+                  <span class="font-title text-title-sm tabular-nums" data-design-text-token="title-sm">₹2,180.00</span>
+                </td>
+                <td class="py-3 px-gutter-md text-on-surface-variant whitespace-nowrap">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">Card</span>
+                </td>
+                <td class="py-3 px-gutter-md whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-success" aria-hidden="true"></span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Paid</span>
+                  </span>
+                </td>
+                <td class="py-3 px-gutter-md text-right whitespace-nowrap">
+                  <button type="button" aria-label="Print bill GMH-LB-9038" class="inline-flex items-center justify-center w-8 h-8 rounded-button text-on-surface-variant hover:bg-surface-muted hover:text-on-surface transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">print</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const rangeTabs = document.querySelectorAll('.range-tab');
+      rangeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          rangeTabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('bg-primary', active);
+            t.classList.toggle('text-on-primary', active);
+            t.classList.toggle('text-on-surface-variant', !active);
+          });
+        });
+      });
+    })();
+  </script>
+
+
+
+</body></html>

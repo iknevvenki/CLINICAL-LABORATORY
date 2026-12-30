@@ -1,0 +1,485 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gurumurthy Lab Suite — Admin (Users, Roles &amp; Settings)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="827b9b91fe6e9718===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0C4A6E',
+        'brand-teal': '#0D9488',
+        'primary': '#0C4A6E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E0F2FE',
+        'on-primary-container': '#0C4A6E',
+        'secondary': '#0F766E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CCFBF1',
+        'on-secondary-container': '#115E59',
+        'surface': '#F5F8FA',
+        'surface-card': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'surface-muted': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'on-surface-variant': '#475569',
+        'on-surface-muted': '#627188',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#047857',
+        'on-success': '#FFFFFF',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#BE123C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFF1F2',
+        'on-error-container': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'button': '8px',
+        'card': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .clinical-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Brand Accent Strip (#0C4A6E to #0D9488) -->
+    <div class="h-1 w-full bg-gradient-to-r from-brand-navy to-brand-teal shrink-0"></div>
+
+    <!-- Top Horizontal Navigation Bar (Shell Parity with V26.18 Screens) -->
+    <header class="h-16 bg-gradient-to-r from-brand-navy via-brand-navy to-secondary text-on-primary px-gutter-md flex items-center justify-between gap-gutter-sm sticky top-0 z-30 shadow-sm">
+
+      <!-- Left: Hospital Logo + Title + V26.18 Badge -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-button bg-primary border border-surface-card/25 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-md text-on-primary" aria-hidden="true">local_hospital</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex flex-col leading-tight">
+            <span class="font-headline text-label-md text-on-primary tracking-tight whitespace-nowrap" data-design-text-token="label-md">GURUMURTHY</span>
+            <span class="font-label text-label-sm text-primary-container tracking-tight whitespace-nowrap" data-design-text-token="label-sm">MULTISPECIALITY HOSPITAL</span>
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm whitespace-nowrap" data-design-text-token="mono-sm">V26.18</span>
+        </div>
+      </div>
+
+      <!-- Center: Horizontal Menu with "Admin" Active -->
+      <nav aria-label="Main Menu" class="hidden lg:flex items-center gap-0 min-w-0">
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Transactions</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Lab Inventory</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Accounts</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Billing Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Inventory Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Masters</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" aria-current="page" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button bg-primary/80 text-on-primary font-label text-label-md hover:bg-primary transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Admin</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+      </nav>
+
+      <!-- Right: User Chip + Support + Logout -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-button bg-primary border border-surface-card/25">
+          <span class="material-symbols-outlined text-title-sm text-primary-container" aria-hidden="true">account_circle</span>
+          <span class="font-mono text-mono-sm text-on-primary whitespace-nowrap" data-design-text-token="mono-sm">gmhhospital</span>
+        </div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Hospital IT &amp; Lab Support" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+        </button>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Logout" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sub-Navigation Tab Bar (4 Admin Modules) -->
+    <div class="bg-surface-card border-b border-outline-variant sticky top-16 z-20">
+      <div class="max-w-[1440px] w-full mx-auto px-gutter-lg overflow-x-auto">
+        <div role="tablist" aria-label="Administration Modules" class="flex items-center gap-1 py-2 min-w-max">
+          <button type="button" role="tab" aria-selected="true" data-admin-tab="Users &amp; Role Permissions" class="admin-subtab px-3 py-1.5 rounded-button font-label text-label-md bg-primary-container text-on-primary-container transition-colors duration-state-change whitespace-nowrap">Users &amp; Role Permissions</button>
+          <button type="button" role="tab" aria-selected="false" data-admin-tab="Hospital Profile &amp; GSTIN" class="admin-subtab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Hospital Profile &amp; GSTIN</button>
+          <button type="button" role="tab" aria-selected="false" data-admin-tab="Bill Numbering &amp; Series" class="admin-subtab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Bill Numbering &amp; Series</button>
+          <button type="button" role="tab" aria-selected="false" data-admin-tab="Audit Log &amp; Backups" class="admin-subtab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Audit Log &amp; Backups</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto p-gutter-lg flex flex-col gap-gutter-md">
+
+      <!-- Page Header & Primary Action -->
+      <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-0.5">
+          <h1 id="active-admin-title" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Users &amp; Role Permissions</h1>
+          <p id="active-admin-subtitle" class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Manage staff logins, role-based module access, and hospital-wide security controls</p>
+        </div>
+
+        <button id="add-admin-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-button bg-secondary text-on-secondary font-label text-label-lg hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change clinical-shadow whitespace-nowrap">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">+ Add Staff User</span>
+        </button>
+      </section>
+
+      <!-- 4 KPI Cards -->
+      <section aria-label="Administration Metrics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Active Staff Users</h2>
+            <span class="w-8 h-8 rounded-button bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">group</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">14</p>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">4 Roles</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Billing, Lab, Accounts &amp; Admin</p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Active Sessions</h2>
+            <span class="w-8 h-8 rounded-button bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">devices</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">5</p>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Online Now</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">OPD Desk, Lab Counter &amp; Admin</p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Last Cloud Backup</h2>
+            <span class="w-8 h-8 rounded-button bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">cloud_done</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">02:00 AM</p>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Verified</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Daily encrypted snapshot (1.8 GB)</p>
+        </article>
+
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col justify-between gap-2">
+          <header class="flex items-center justify-between gap-2">
+            <h2 class="font-title text-title-sm text-on-surface-variant" data-design-text-token="title-sm">Audit Events (24h)</h2>
+            <span class="w-8 h-8 rounded-button bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">security</span>
+            </span>
+          </header>
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-headline text-headline-md text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="headline-md">142</p>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">0 Alerts</span>
+          </div>
+          <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">All bill edits &amp; stock logs tracked</p>
+        </article>
+      </section>
+
+      <!-- Two-Column Workspace: Users Table (2/3) + Role Permissions & Hospital Info (1/3) -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md items-start">
+
+        <!-- Left (2/3): Staff Users Table -->
+        <article data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="lg:col-span-2 bg-surface-card border border-outline-variant rounded-card clinical-shadow overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-outline-variant flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Hospital &amp; Lab User Accounts</h2>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-muted text-on-surface-variant font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6 of 14 users</span>
+            </div>
+            <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Role-based access control</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[680px]">
+              <thead class="bg-surface-subtle border-b border-outline-variant">
+                <tr>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap">Username</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap">Staff Name</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap">Role</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap">Last Active</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider whitespace-nowrap">Status</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right whitespace-nowrap">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-outline-variant">
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary whitespace-nowrap">gmhhospital</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Dr. Gurumurthy S.</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Super Admin</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">Active now</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Active</span></td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <button type="button" aria-label="Edit gmhhospital" class="w-7 h-7 rounded-button bg-surface-subtle border border-outline-variant text-primary hover:bg-primary-container inline-flex items-center justify-center transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-sm" aria-hidden="true">manage_accounts</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary whitespace-nowrap">priya.billing</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Priya Ramachandran</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">Billing Lead</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">Active now</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Active</span></td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <button type="button" aria-label="Edit priya.billing" class="w-7 h-7 rounded-button bg-surface-subtle border border-outline-variant text-primary hover:bg-primary-container inline-flex items-center justify-center transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-sm" aria-hidden="true">manage_accounts</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary whitespace-nowrap">karthik.lab</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Karthik Murugan</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-muted text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Lab Tech</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">12 mins ago</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Active</span></td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <button type="button" aria-label="Edit karthik.lab" class="w-7 h-7 rounded-button bg-surface-subtle border border-outline-variant text-primary hover:bg-primary-container inline-flex items-center justify-center transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-sm" aria-hidden="true">manage_accounts</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary whitespace-nowrap">anitha.lab</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Anitha Subramanian</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-muted text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Lab Tech</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 mins ago</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Active</span></td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <button type="button" aria-label="Edit anitha.lab" class="w-7 h-7 rounded-button bg-surface-subtle border border-outline-variant text-primary hover:bg-primary-container inline-flex items-center justify-center transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-sm" aria-hidden="true">manage_accounts</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary whitespace-nowrap">ramesh.acc</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Ramesh Krishnamurthy</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Accounts &amp; GST</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">Today, 10:15 AM</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Active</span></td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <button type="button" aria-label="Edit ramesh.acc" class="w-7 h-7 rounded-button bg-surface-subtle border border-outline-variant text-primary hover:bg-primary-container inline-flex items-center justify-center transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-sm" aria-hidden="true">manage_accounts</span>
+                    </button>
+                  </td>
+                </tr>
+                <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                  <td class="px-4 py-3 font-mono text-mono-sm text-primary whitespace-nowrap">divya.inv</td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Divya Venkatesan</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">Store &amp; PO</span></td>
+                  <td class="px-4 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">27 Dec, 05:40 PM</td>
+                  <td class="px-4 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm" data-design-text-token="label-sm">Locked</span></td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <button type="button" aria-label="Edit divya.inv" class="w-7 h-7 rounded-button bg-surface-subtle border border-outline-variant text-primary hover:bg-primary-container inline-flex items-center justify-center transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-title-sm" aria-hidden="true">manage_accounts</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- Right (1/3): Role Permissions & Hospital License -->
+        <aside class="flex flex-col gap-gutter-md">
+          <article data-component-id="card-summary" data-component-type="card" data-component-variant="summary" class="bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Quick Role Permissions</h2>
+              <span class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">Billing Lead</span>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+              <label class="flex items-center justify-between gap-2 py-1.5 border-b border-outline-variant cursor-pointer">
+                <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Create &amp; Print Lab Bills</span>
+                <input type="checkbox" checked class="rounded border-outline text-secondary focus:ring-secondary">
+              </label>
+              <label class="flex items-center justify-between gap-2 py-1.5 border-b border-outline-variant cursor-pointer">
+                <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Apply Bill Discounts (&gt; 10%)</span>
+                <input type="checkbox" checked class="rounded border-outline text-secondary focus:ring-secondary">
+              </label>
+              <label class="flex items-center justify-between gap-2 py-1.5 border-b border-outline-variant cursor-pointer">
+                <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Approve Purchase Orders</span>
+                <input type="checkbox" class="rounded border-outline text-secondary focus:ring-secondary">
+              </label>
+              <label class="flex items-center justify-between gap-2 py-1.5 border-b border-outline-variant cursor-pointer">
+                <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Export GSTR-1 / GSTR-2 JSON</span>
+                <input type="checkbox" checked class="rounded border-outline text-secondary focus:ring-secondary">
+              </label>
+              <label class="flex items-center justify-between gap-2 py-1.5 cursor-pointer">
+                <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Delete / Cancel Settled Bills</span>
+                <input type="checkbox" class="rounded border-outline text-secondary focus:ring-secondary">
+              </label>
+            </div>
+          </article>
+
+          <article data-component-id="card-summary" data-component-type="card" data-component-variant="summary" class="bg-surface-card border border-outline-variant rounded-card p-5 clinical-shadow flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Hospital Suite License</h2>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm" data-design-text-token="mono-sm">V26.18</span>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Gurumurthy Multispeciality Hospital · GSTIN 33AABCG4821K1Z9</p>
+            <p class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">AMC Valid Thru: 31 Mar 2027</p>
+          </article>
+        </aside>
+
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const adminMeta = {
+        'Users & Role Permissions': {
+          subtitle: 'Manage staff logins, role-based module access, and hospital-wide security controls',
+          btn: '+ Add Staff User'
+        },
+        'Hospital Profile & GSTIN': {
+          subtitle: 'Update hospital address, NABH/NABL accreditation details, GSTIN, and report headers',
+          btn: 'Save Hospital Profile'
+        },
+        'Bill Numbering & Series': {
+          subtitle: 'Configure financial-year prefixes for Lab Bills (GMH-LB), Purchase Orders, and Vouchers',
+          btn: '+ Add Prefix Series'
+        },
+        'Audit Log & Backups': {
+          subtitle: 'Inspect user activity trails, bill cancellation logs, and trigger manual encrypted backups',
+          btn: 'Run Manual Backup'
+        }
+      };
+
+      const tabs = document.querySelectorAll('.admin-subtab');
+      const titleEl = document.getElementById('active-admin-title');
+      const subtitleEl = document.getElementById('active-admin-subtitle');
+      const addBtn = document.getElementById('add-admin-btn');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const name = tab.getAttribute('data-admin-tab');
+          tabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.classList.remove('bg-primary-container', 'text-on-primary-container');
+            t.classList.add('text-on-surface-variant', 'hover:bg-surface-subtle', 'hover:text-on-surface');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.remove('text-on-surface-variant', 'hover:bg-surface-subtle', 'hover:text-on-surface');
+          tab.classList.add('bg-primary-container', 'text-on-primary-container');
+
+          const meta = adminMeta[name];
+          if (meta) {
+            titleEl.textContent = name;
+            subtitleEl.textContent = meta.subtitle;
+            const span = addBtn.querySelector('span');
+            if (span) span.textContent = meta.btn;
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

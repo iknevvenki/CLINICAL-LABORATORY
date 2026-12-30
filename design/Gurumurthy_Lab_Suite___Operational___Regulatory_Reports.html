@@ -1,0 +1,511 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gurumurthy Lab Suite — Operational &amp; Regulatory Reports</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="827b9b91fe6e9718===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-navy': '#0C4A6E',
+        'brand-teal': '#0D9488',
+        'primary': '#0C4A6E',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E0F2FE',
+        'on-primary-container': '#0C4A6E',
+        'secondary': '#0F766E',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#CCFBF1',
+        'on-secondary-container': '#115E59',
+        'surface': '#F5F8FA',
+        'surface-card': '#FFFFFF',
+        'surface-subtle': '#F8FAFC',
+        'surface-muted': '#F1F5F9',
+        'on-surface': '#1E293B',
+        'on-surface-variant': '#475569',
+        'on-surface-muted': '#627188',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#047857',
+        'on-success': '#FFFFFF',
+        'success-container': '#ECFDF5',
+        'on-success-container': '#065F46',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#92400E',
+        'error': '#BE123C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFF1F2',
+        'on-error-container': '#9F1239',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'button': '8px',
+        'card': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .clinical-shadow {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Brand Accent Strip (#0C4A6E to #0D9488) -->
+    <div class="h-1 w-full bg-gradient-to-r from-brand-navy to-brand-teal shrink-0"></div>
+
+    <!-- Top Horizontal Navigation Bar (Shell Parity with V26.18 Screens) -->
+    <header class="h-16 bg-gradient-to-r from-brand-navy via-brand-navy to-secondary text-on-primary px-gutter-md flex items-center justify-between gap-gutter-sm sticky top-0 z-30 shadow-sm">
+
+      <!-- Left: Hospital Logo + Title + V26.18 Badge -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-button bg-primary border border-surface-card/25 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-md text-on-primary" aria-hidden="true">local_hospital</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex flex-col leading-tight">
+            <span class="font-headline text-label-md text-on-primary tracking-tight whitespace-nowrap" data-design-text-token="label-md">GURUMURTHY</span>
+            <span class="font-label text-label-sm text-primary-container tracking-tight whitespace-nowrap" data-design-text-token="label-sm">MULTISPECIALITY HOSPITAL</span>
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm whitespace-nowrap" data-design-text-token="mono-sm">V26.18</span>
+        </div>
+      </div>
+
+      <!-- Center: Horizontal Menu with "Billing Reports" Active -->
+      <nav aria-label="Main Menu" class="hidden lg:flex items-center gap-0 min-w-0">
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Transactions</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Lab Inventory</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Accounts</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" aria-current="page" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button bg-primary/80 text-on-primary font-label text-label-md hover:bg-primary transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Billing Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Inventory Reports</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Masters</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" class="inline-flex items-center gap-0.5 px-2 py-1.5 rounded-button text-on-primary hover:bg-primary/60 font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+          <span class="font-label text-label-md" data-design-text-token="label-md">Admin</span>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+        </button>
+      </nav>
+
+      <!-- Right: User Chip + Support + Logout -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-button bg-primary border border-surface-card/25">
+          <span class="material-symbols-outlined text-title-sm text-primary-container" aria-hidden="true">account_circle</span>
+          <span class="font-mono text-mono-sm text-on-primary whitespace-nowrap" data-design-text-token="mono-sm">gmhhospital</span>
+        </div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Hospital IT &amp; Lab Support" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+        </button>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Logout" class="inline-flex items-center justify-center w-9 h-9 rounded-button bg-primary text-on-primary border border-surface-card/25 hover:bg-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Segmented Two-Group Tab Bar -->
+    <div class="bg-surface-card border-b border-outline-variant sticky top-16 z-20">
+      <div class="max-w-[1440px] w-full mx-auto px-gutter-lg overflow-x-auto">
+        <div role="tablist" aria-label="Operational &amp; Regulatory Reports" class="flex items-center gap-4 py-2 min-w-max">
+          <!-- Group 1: Regulatory & Review -->
+          <div class="flex items-center gap-1.5">
+            <span class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider px-1.5" data-design-text-token="label-sm">Regulatory &amp; Review</span>
+            <button type="button" role="tab" aria-selected="true" data-reg-tab="Form 25 - Daily Case Register" class="reg-subtab px-3 py-1.5 rounded-button font-label text-label-md bg-primary-container text-on-primary-container transition-colors duration-state-change whitespace-nowrap">Form 25 - Daily Case Register</button>
+            <button type="button" role="tab" aria-selected="false" data-reg-tab="Part D" class="reg-subtab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Part D</button>
+            <button type="button" role="tab" aria-selected="false" data-reg-tab="Consultation Review Report" class="reg-subtab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Consultation Review Report</button>
+          </div>
+
+          <div class="h-5 w-px bg-outline-variant shrink-0" aria-hidden="true"></div>
+
+          <!-- Group 2: Patient Lists -->
+          <div class="flex items-center gap-1.5">
+            <span class="font-label text-label-sm text-on-surface-muted uppercase tracking-wider px-1.5" data-design-text-token="label-sm">Patient Lists</span>
+            <button type="button" role="tab" aria-selected="false" data-reg-tab="IP Patient List" class="reg-subtab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">IP Patient List</button>
+            <button type="button" role="tab" aria-selected="false" data-reg-tab="Referred Doctorwise - Patients List" class="reg-subtab px-3 py-1.5 rounded-button font-label text-label-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change whitespace-nowrap">Referred Doctorwise - Patients List</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto p-gutter-lg flex flex-col gap-gutter-md">
+
+      <!-- Page Header -->
+      <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-0.5">
+          <div class="flex items-center gap-2">
+            <h1 id="active-reg-title" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Form 25 - Daily Case Register</h1>
+            <span id="active-reg-group" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Regulatory &amp; Review</span>
+          </div>
+          <p id="active-reg-subtitle" class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Statutory daily diagnostic &amp; clinical case register formatted for hospital audit and compliance</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-button bg-secondary text-on-secondary font-label text-label-lg hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary transition-colors duration-state-change clinical-shadow whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">print</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Print Register</span>
+          </button>
+          <button data-component-id="button-outline" data-component-type="button" data-component-variant="outline" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-button bg-surface-card border border-outline text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-sm text-error" aria-hidden="true">picture_as_pdf</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Export PDF</span>
+          </button>
+          <button data-component-id="button-outline" data-component-type="button" data-component-variant="outline" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-button bg-surface-card border border-outline text-on-surface hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-sm text-success" aria-hidden="true">table_view</span>
+            <span class="font-label text-label-md" data-design-text-token="label-md">Excel</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Filter Bar -->
+      <section aria-label="Register Filters" class="bg-surface-card border border-outline-variant rounded-card p-4 clinical-shadow">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+          <!-- From Date -->
+          <div class="flex flex-col gap-1">
+            <label for="reg-from" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">From Date</label>
+            <input id="reg-from" type="date" value="2026-12-28" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm tabular-nums focus:border-primary focus:ring-primary py-2 px-2.5">
+          </div>
+
+          <!-- To Date -->
+          <div class="flex flex-col gap-1">
+            <label for="reg-to" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">To Date</label>
+            <input id="reg-to" type="date" value="2026-12-28" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm tabular-nums focus:border-primary focus:ring-primary py-2 px-2.5">
+          </div>
+
+          <!-- Referring Doctor -->
+          <div class="flex flex-col gap-1">
+            <label for="reg-doctor" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Referring Doctor</label>
+            <select id="reg-doctor" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+              <option value="all">All Doctors</option>
+              <option value="Dr. K. Raghavan">Dr. K. Raghavan</option>
+              <option value="Dr. S. Meenakshi">Dr. S. Meenakshi</option>
+              <option value="Dr. A. Venkatesh">Dr. A. Venkatesh</option>
+              <option value="Dr. P. Nandini">Dr. P. Nandini</option>
+            </select>
+          </div>
+
+          <!-- Department / Section -->
+          <div class="flex flex-col gap-1">
+            <label for="reg-dept" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Department</label>
+            <select id="reg-dept" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+              <option value="all">All Departments</option>
+              <option value="Biochemistry">Biochemistry</option>
+              <option value="Hematology">Hematology</option>
+              <option value="Microbiology">Microbiology</option>
+              <option value="Pathology">Pathology</option>
+              <option value="General Medicine">General Medicine</option>
+            </select>
+          </div>
+
+          <!-- Status -->
+          <div class="flex flex-col gap-1">
+            <label for="reg-status" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Status</label>
+            <select id="reg-status" class="w-full rounded-button border-outline bg-surface-card text-on-surface font-body text-body-sm focus:border-primary focus:ring-primary py-2 px-2.5">
+              <option value="all">All Statuses</option>
+              <option value="Verified">Verified</option>
+              <option value="In Process">In Process</option>
+              <option value="Discharged">Discharged</option>
+            </select>
+          </div>
+
+          <!-- Search Patient / UHID -->
+          <div class="flex flex-col gap-1">
+            <label for="reg-search" class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Search Patient / UHID</label>
+            <div class="relative">
+              <span class="material-symbols-outlined text-title-sm text-on-surface-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="reg-search" type="text" placeholder="Name or UHID..." class="w-full rounded-button border-outline bg-surface-card text-on-surface placeholder:text-on-surface-muted font-body text-body-sm focus:border-primary focus:ring-primary py-2 pl-8 pr-2.5">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Header Strip: Total Entries & Date Stamp -->
+      <section aria-label="Register Metadata Strip" class="bg-surface-card border border-outline-variant rounded-card px-4 py-3 clinical-shadow flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 font-title text-title-sm text-on-surface" data-design-text-token="title-sm">
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">fact_check</span>
+            <span>GURUMURTHY MULTISPECIALITY HOSPITAL — CLINICAL REGISTER</span>
+          </span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">Total Entries: 64 Cases</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Period: 28 Dec 2026</span>
+          <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">Stamp: 28 Dec 2026, 04:17 PM</span>
+        </div>
+      </section>
+
+      <!-- Clean, Print-Ready Formal Table Layout -->
+      <section aria-label="Formal Register Table" data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-surface-card border border-outline-variant rounded-card clinical-shadow overflow-hidden flex flex-col">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[1160px]">
+            <thead class="bg-surface-muted border-b border-outline">
+              <tr>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">Sl. No</th>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">Case Date</th>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">UHID / Lab No</th>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">Patient Name</th>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">Age / Sex</th>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">Referring Doctor</th>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">Department / Section</th>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">Investigation / Procedure</th>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">Provisional Notes</th>
+                <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface uppercase tracking-wider whitespace-nowrap">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-3 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap">01</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec 2026</td>
+                <td class="px-3 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">UHID-10482 / LB-26142</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Sundararajan P.</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">58 Y / M</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. K. Raghavan</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Biochemistry</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface">Lipid Profile, HbA1c, CBC, TFT</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant">Routine diabetic &amp; cardiac review</td>
+                <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Verified</span></td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-3 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap">02</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec 2026</td>
+                <td class="px-3 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">UHID-10479 / LB-26141</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Meenakshi Sundaram</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">64 Y / F</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. S. Meenakshi</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Microbiology</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface">Blood Culture &amp; Sensitivity, CRP</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant">Febrile workup — Ward 3B</td>
+                <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">In Process</span></td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-3 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap">03</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec 2026</td>
+                <td class="px-3 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">UHID-10474 / LB-26140</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Karthikeyan N.</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">41 Y / M</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. A. Venkatesh</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Biochemistry</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface">Liver Function Test (LFT), RFT</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant">Elevated SGOT follow-up</td>
+                <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Verified</span></td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-3 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap">04</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec 2026</td>
+                <td class="px-3 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">UHID-10468 / LB-26139</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Priyadharshini K.</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">32 Y / F</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. P. Nandini</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Serology</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface">Vitamin D (25-OH), Vitamin B12</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant">Fatigue &amp; neuropathy screen</td>
+                <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Verified</span></td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-3 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap">05</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec 2026</td>
+                <td class="px-3 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">UHID-10461 / LB-26138</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Rajeshwari M.</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">27 Y / F</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. K. Raghavan</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Serology</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface">Dengue NS1 Antigen + IgM/IgG</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant">Acute fever (3 days)</td>
+                <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Verified</span></td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-3 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap">06</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec 2026</td>
+                <td class="px-3 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">UHID-10455 / LB-26137</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Balamurugan V.</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">69 Y / M</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. S. Meenakshi</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Biochemistry</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface">ABG Analysis, Electrolytes, Lactate</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant">ICU Bed 4 monitoring</td>
+                <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Verified</span></td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-3 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap">07</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec 2026</td>
+                <td class="px-3 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">UHID-10449 / LB-26136</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Geetha Venkatraman</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">46 Y / F</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. P. Nandini</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Pathology</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface">Liquid-Based Pap Cytology, Urine RE</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant">Annual preventive screening</td>
+                <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">In Process</span></td>
+              </tr>
+              <tr class="odd:bg-surface-card even:bg-surface-subtle hover:bg-primary-container/20 transition-colors duration-state-change">
+                <td class="px-3 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap">08</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">28 Dec 2026</td>
+                <td class="px-3 py-3 font-mono text-mono-sm text-primary tabular-nums whitespace-nowrap">UHID-10443 / LB-26135</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface font-medium whitespace-nowrap">Natarajan R.</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">53 Y / M</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Dr. A. Venkatesh</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant whitespace-nowrap">Hematology</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface">PT / INR, APTT Coagulation Profile</td>
+                <td class="px-3 py-3 font-body text-body-sm text-on-surface-variant">Pre-operative clearance</td>
+                <td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Verified</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Formal Register Footer -->
+        <div class="px-4 py-3 bg-surface-subtle border-t border-outline-variant flex flex-wrap items-center justify-between gap-2">
+          <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Showing 8 of 64 entries · Form 25 Statutory Format</span>
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Authorized Signatory: Lab Superintendent (gmhhospital)</span>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const regMeta = {
+        'Form 25 - Daily Case Register': {
+          group: 'Regulatory & Review',
+          subtitle: 'Statutory daily diagnostic & clinical case register formatted for hospital audit and compliance'
+        },
+        'Part D': {
+          group: 'Regulatory & Review',
+          subtitle: 'Mandatory Part D statutory reporting summary for diagnostic & clinical laboratory compliance'
+        },
+        'Consultation Review Report': {
+          group: 'Regulatory & Review',
+          subtitle: 'Clinical consultation review log with doctor remarks, follow-up flags, and case status'
+        },
+        'IP Patient List': {
+          group: 'Patient Lists',
+          subtitle: 'Active and discharged in-patient census with ward, bed, and linked lab investigation status'
+        },
+        'Referred Doctorwise - Patients List': {
+          group: 'Patient Lists',
+          subtitle: 'Patient roster grouped by referring physician for clinical coordination and referral audit'
+        }
+      };
+
+      const tabs = document.querySelectorAll('.reg-subtab');
+      const titleEl = document.getElementById('active-reg-title');
+      const groupEl = document.getElementById('active-reg-group');
+      const subtitleEl = document.getElementById('active-reg-subtitle');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const name = tab.getAttribute('data-reg-tab');
+          tabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.classList.remove('bg-primary-container', 'text-on-primary-container');
+            t.classList.add('text-on-surface-variant', 'hover:bg-surface-subtle', 'hover:text-on-surface');
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.classList.remove('text-on-surface-variant', 'hover:bg-surface-subtle', 'hover:text-on-surface');
+          tab.classList.add('bg-primary-container', 'text-on-primary-container');
+
+          const meta = regMeta[name];
+          if (meta) {
+            titleEl.textContent = name;
+            groupEl.textContent = meta.group;
+            subtitleEl.textContent = meta.subtitle;
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
