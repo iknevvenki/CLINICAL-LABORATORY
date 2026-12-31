@@ -1,6 +1,6 @@
 {
   "name": "Gurumurthy Lab Suite",
   "description": "Hospital diagnostic lab billing, reagent inventory procurement, finance accounts, GST & regulatory reporting suite for Gurumurthy Multispeciality Hospital.",
-  "requestFramePermissions": [],
-  "majorCapabilities": []
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

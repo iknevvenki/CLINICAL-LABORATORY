@@ -1,11 +1,24 @@
-import React, { useMemo, useState } from 'react';
-import { Plus, Printer, Save, Search, Trash2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Plus, Printer, Save, Search, Trash2, X } from 'lucide-react';
 import { useLabSuite } from '../context/LabSuiteContext';
-import type { BillItem, PaymentMode, PriorityType, VisitType } from '../types/lab';
+import type { BillItem, BillStatus, PaymentMode, PriorityType, VisitType } from '../types/lab';
 import { formatINR } from '../utils/format';
+import { OfflineAutocorrectButton, VoiceAssistantButton } from '../components/ui/VoiceAssistantButton';
 
 export const NewLabBillPage: React.FC = () => {
-  const { tests, doctors, billSeries, addBill, showToast, navigate, openReceipt } = useLabSuite();
+  const {
+    bills,
+    editingBillId,
+    tests,
+    doctors,
+    billSeries,
+    addBill,
+    updateBill,
+    clearEditingBill,
+    showToast,
+    navigate,
+    openReceipt,
+  } = useLabSuite();
 
   const [visitType, setVisitType] = useState<VisitType>('OP');
   const [uhid, setUhid] = useState(`UHID-${Math.floor(10485 + Math.random() * 400)}`);
@@ -36,7 +49,45 @@ export const NewLabBillPage: React.FC = () => {
   const [paymentRef, setPaymentRef] = useState('');
   const [paidOverride, setPaidOverride] = useState<string>('');
 
+  const editingBill = useMemo(
+    () => (editingBillId ? bills.find((b) => b.id === editingBillId) ?? null : null),
+    [editingBillId, bills]
+  );
+
+  useEffect(() => {
+    if (!editingBill) return;
+    setVisitType(editingBill.visitType);
+    setUhid(editingBill.uhid);
+    setPatientName(editingBill.patientName);
+    setAge(String(editingBill.age));
+    setSex(editingBill.sex);
+    setPhone(editingBill.phone === '—' ? '' : editingBill.phone);
+    setWardBed(editingBill.wardBed ?? '');
+    setPriority(editingBill.priority);
+    const matchedDoc = doctors.find((d) => d.name === editingBill.referredDoctor);
+    if (matchedDoc) setDoctorId(matchedDoc.id);
+    setProvisionalNotes(editingBill.provisionalNotes ?? '');
+    setSelectedItems(editingBill.items.map((i) => ({ ...i })));
+    setPaymentMode(editingBill.paymentMode);
+    setPaymentRef(editingBill.paymentRef ?? '');
+    setPaidOverride(String(editingBill.paidAmount));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingBill?.id]);
+
   const activeDoctor = doctors.find((d) => d.id === doctorId) ?? doctors[0];
+
+  const extraVocab = useMemo(
+    () => [...tests.map((t) => t.name), ...doctors.map((d) => d.name)],
+    [tests, doctors]
+  );
+
+  const voiceContext = useMemo(
+    () => ({
+      tests: tests.filter((t) => t.active).map((t) => ({ code: t.code, name: t.name, opRate: t.opRate, ipRate: t.ipRate })),
+      doctors: doctors.filter((d) => d.active).map((d) => ({ id: d.id, name: d.name, department: d.department })),
+    }),
+    [tests, doctors]
+  );
 
   const filteredCatalog = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -106,6 +157,67 @@ export const NewLabBillPage: React.FC = () => {
   const effectivePaid = paidOverride !== '' ? Math.min(netAmount, Math.max(0, Number(paidOverride) || 0)) : isCreditMode ? 0 : netAmount;
   const balanceDue = Math.max(0, netAmount - effectivePaid);
 
+  const applyVoiceToBill = (parsed: Record<string, unknown>) => {
+    const vt = parsed.visitType;
+    const nextVisit: VisitType = vt === 'IP' || vt === 'Lab' || vt === 'OP' ? vt : visitType;
+    if (vt === 'IP' || vt === 'Lab' || vt === 'OP') {
+      handleVisitTypeChange(nextVisit);
+    }
+    if (typeof parsed.patientName === 'string' && parsed.patientName.trim()) setPatientName(parsed.patientName.trim());
+    if (typeof parsed.age === 'number' && parsed.age > 0) setAge(String(Math.round(parsed.age)));
+    if (parsed.sex === 'Male' || parsed.sex === 'Female' || parsed.sex === 'Other') setSex(parsed.sex);
+    if (typeof parsed.phone === 'string' && parsed.phone.trim()) setPhone(parsed.phone.trim());
+    if (typeof parsed.wardBed === 'string' && parsed.wardBed.trim()) setWardBed(parsed.wardBed.trim());
+    if (parsed.priority === 'Routine' || parsed.priority === 'Urgent' || parsed.priority === 'STAT') setPriority(parsed.priority);
+    if (typeof parsed.doctorName === 'string' && parsed.doctorName.trim()) {
+      const docMatch = doctors.find((d) => d.name.toLowerCase().includes((parsed.doctorName as string).toLowerCase()));
+      if (docMatch) setDoctorId(docMatch.id);
+    }
+    if (Array.isArray(parsed.testCodes) && parsed.testCodes.length > 0) {
+      const wanted = parsed.testCodes.map((c) => String(c).toUpperCase());
+      const nextItems: BillItem[] = [];
+      for (const code of wanted) {
+        const master = tests.find((t) => t.code.toUpperCase() === code);
+        if (!master || nextItems.some((x) => x.testId === master.id)) continue;
+        const rate = nextVisit === 'IP' ? master.ipRate : master.opRate;
+        nextItems.push({
+          testId: master.id,
+          code: master.code,
+          name: master.name,
+          section: master.section,
+          qty: 1,
+          rate,
+          discount: 0,
+          net: rate,
+        });
+      }
+      if (nextItems.length > 0) {
+        if (typeof parsed.discountAmount === 'number' && parsed.discountAmount > 0) {
+          const perFirst = Math.min(parsed.discountAmount, nextItems[0].rate * nextItems[0].qty);
+          nextItems[0] = { ...nextItems[0], discount: perFirst, net: nextItems[0].rate * nextItems[0].qty - perFirst };
+        }
+        setSelectedItems(nextItems);
+      }
+    }
+    if (
+      parsed.paymentMode === 'Cash' ||
+      parsed.paymentMode === 'UPI' ||
+      parsed.paymentMode === 'Card' ||
+      parsed.paymentMode === 'IP Credit' ||
+      parsed.paymentMode === 'TPA Credit'
+    ) {
+      setPaymentMode(parsed.paymentMode);
+      setPaidOverride('');
+    }
+    if (typeof parsed.paidAmount === 'number' && parsed.paidAmount >= 0) {
+      setPaidOverride(String(parsed.paidAmount));
+    }
+    if (typeof parsed.provisionalNotes === 'string' && parsed.provisionalNotes.trim()) {
+      setProvisionalNotes(parsed.provisionalNotes.trim());
+    }
+    showToast(typeof parsed.summary === 'string' ? parsed.summary : 'Voice Assistant filled billing form.');
+  };
+
   const handleSave = (mode: 'draft' | 'print') => {
     if (!patientName.trim()) {
       showToast('Please enter patient name before saving.', 'error');
@@ -115,8 +227,8 @@ export const NewLabBillPage: React.FC = () => {
       showToast('Add at least one lab investigation.', 'error');
       return;
     }
-    const status = mode === 'draft' ? 'Draft' : balanceDue === 0 ? 'Paid' : 'Pending';
-    const created = addBill({
+    const status: BillStatus = mode === 'draft' ? 'Draft' : balanceDue === 0 ? 'Paid' : 'Pending';
+    const payload = {
       uhid: uhid.trim() || `UHID-${Math.floor(10500 + Math.random() * 500)}`,
       patientName: patientName.trim(),
       age: Number(age) || 35,
@@ -137,7 +249,23 @@ export const NewLabBillPage: React.FC = () => {
       paymentRef: paymentRef.trim() || undefined,
       status,
       provisionalNotes: provisionalNotes.trim() || undefined,
-    });
+    };
+
+    if (editingBill) {
+      const updated = updateBill(editingBill.id, payload);
+      if (updated) {
+        if (mode === 'print') {
+          showToast(`Bill ${updated.billNo} updated. Ready to print.`);
+          openReceipt(updated.id);
+        } else {
+          showToast(`Bill ${updated.billNo} updated and saved.`);
+          navigate('overview');
+        }
+      }
+      return;
+    }
+
+    const created = addBill(payload);
     if (mode === 'print') {
       showToast(`Bill ${created.billNo} created. Ready to print.`);
       openReceipt(created.id);
@@ -152,28 +280,63 @@ export const NewLabBillPage: React.FC = () => {
       {/* Header Row */}
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[24px] font-bold text-[#1E293B] tracking-tight">New Lab Bill</h1>
+          <h1 className="text-[24px] font-bold text-[#1E293B] tracking-tight">
+            {editingBill ? `Edit Lab Bill — ${editingBill.billNo}` : 'New Lab Bill'}
+          </h1>
           <p className="text-[14px] text-[#475569]">
-            Next Bill No:{' '}
-            <span className="font-mono font-semibold text-[#0C4A6E]">
-              {billSeries.labBillPrefix}
-              {billSeries.labBillNextNo}
-            </span>{' '}
-            · Sample ID:{' '}
-            <span className="font-mono font-semibold text-[#0F766E]">
-              {billSeries.samplePrefix}
-              {billSeries.sampleNextNo}
-            </span>
+            {editingBill ? (
+              <>
+                Editing existing invoice · Sample ID:{' '}
+                <span className="font-mono font-semibold text-[#0F766E]">{editingBill.sampleId}</span>
+              </>
+            ) : (
+              <>
+                Next Bill No:{' '}
+                <span className="font-mono font-semibold text-[#0C4A6E]">
+                  {billSeries.labBillPrefix}
+                  {billSeries.labBillNextNo}
+                </span>{' '}
+                · Sample ID:{' '}
+                <span className="font-mono font-semibold text-[#0F766E]">
+                  {billSeries.samplePrefix}
+                  {billSeries.sampleNextNo}
+                </span>
+              </>
+            )}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {editingBill && (
+            <button
+              type="button"
+              onClick={() => {
+                clearEditingBill();
+                navigate('overview');
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#FECDD3] text-[#9F1239] text-[13px] font-semibold hover:bg-[#FFF1F2] cursor-pointer whitespace-nowrap"
+            >
+              <X className="w-4 h-4" />
+              <span>Cancel Edit</span>
+            </button>
+          )}
+          <VoiceAssistantButton
+            mode="billing"
+            label="Voice AI"
+            context={voiceContext}
+            extraVocab={extraVocab}
+            examples={[
+              'Ramesh Kumar 42 male OP CBC and lipid profile paid by UPI',
+              'Priya Devi 35 female urgent thyroid profile and HbA1c cash discount 100',
+            ]}
+            onApply={applyVoiceToBill}
+          />
           <button
             type="button"
             onClick={() => handleSave('draft')}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-[#CBD5E1] text-[#1E293B] text-[13px] font-semibold hover:bg-[#F8FAFC] cursor-pointer whitespace-nowrap"
           >
             <Save className="w-4 h-4" />
-            <span>Save Draft</span>
+            <span>{editingBill ? 'Save Changes' : 'Save Draft'}</span>
           </button>
           <button
             type="button"
@@ -181,7 +344,7 @@ export const NewLabBillPage: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F766E] text-white text-[13px] font-semibold hover:bg-[#0C4A6E] clinical-shadow cursor-pointer whitespace-nowrap"
           >
             <Printer className="w-4 h-4" />
-            <span>Save & Print Bill</span>
+            <span>{editingBill ? 'Update & Print' : 'Save & Print Bill'}</span>
           </button>
         </div>
       </section>
@@ -225,7 +388,17 @@ export const NewLabBillPage: React.FC = () => {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-[12px] font-medium text-[#475569] mb-1">Patient Full Name *</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-[12px] font-medium text-[#475569]">Patient Full Name *</label>
+                  <OfflineAutocorrectButton
+                    value={patientName}
+                    extraVocab={extraVocab}
+                    onCorrected={(corrected, count) => {
+                      setPatientName(corrected);
+                      showToast(count > 0 ? `Corrected ${count} word(s).` : 'Name looks good.', 'info');
+                    }}
+                  />
+                </div>
                 <input
                   value={patientName}
                   onChange={(e) => setPatientName(e.target.value)}
@@ -302,7 +475,17 @@ export const NewLabBillPage: React.FC = () => {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-[12px] font-medium text-[#475569] mb-1">Provisional Notes</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[12px] font-medium text-[#475569]">Provisional Notes</label>
+                    <OfflineAutocorrectButton
+                      value={provisionalNotes}
+                      extraVocab={extraVocab}
+                      onCorrected={(corrected, count) => {
+                        setProvisionalNotes(corrected);
+                        showToast(count > 0 ? `Offline library fixed ${count} word(s).` : 'No spelling issues found.', 'info');
+                      }}
+                    />
+                  </div>
                   <input
                     value={provisionalNotes}
                     onChange={(e) => setProvisionalNotes(e.target.value)}
@@ -495,14 +678,27 @@ export const NewLabBillPage: React.FC = () => {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleSave('print')}
-            className="w-full py-2.5 px-4 rounded-lg bg-[#0F766E] text-white text-[14px] font-semibold hover:bg-[#0C4A6E] transition-colors clinical-shadow flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Save & Print Lab Bill</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <VoiceAssistantButton
+              mode="billing"
+              label="Voice AI"
+              context={voiceContext}
+              extraVocab={extraVocab}
+              examples={[
+                'Ramesh Kumar 42 male OP CBC and lipid profile paid by UPI',
+                'Add fasting blood sugar and HbA1c cash discount 50',
+              ]}
+              onApply={applyVoiceToBill}
+            />
+            <button
+              type="button"
+              onClick={() => handleSave('print')}
+              className="flex-1 py-2.5 px-4 rounded-lg bg-[#0F766E] text-white text-[14px] font-semibold hover:bg-[#0C4A6E] transition-colors clinical-shadow flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              <span>{editingBill ? 'Update & Print Bill' : 'Save & Print Lab Bill'}</span>
+            </button>
+          </div>
         </section>
       </div>
     </main>

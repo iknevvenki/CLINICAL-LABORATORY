@@ -19,6 +19,7 @@ import {
 import type {
   AccountEntry,
   AuditLog,
+  AuthSession,
   BillSeriesConfig,
   DepartmentMaster,
   DoctorMaster,
@@ -34,8 +35,11 @@ import type {
   QCSettings,
   RolePermission,
   RouteId,
+  SheetUserProfile,
   StaffUser,
   StockMovement,
+  SubscriptionNotification,
+  SubscriptionSettings,
   SupplierMaster,
   UserRole,
   VoucherEntry,
@@ -52,10 +56,96 @@ import {
   initialQCSettings,
 } from '../data/qcSeedData';
 import { nowTimestamp, todayFormatted } from '../utils/format';
+import { googleLogout } from '../lib/googleAuth';
 
 const STORAGE_KEY = 'gmh_lab_suite_v26_18_state';
+const CLEAN_DATA_VERSION = 2;
+
+export const DEFAULT_SUBSCRIPTION_SETTINGS: SubscriptionSettings = {
+  defaultWarningDays: 15,
+  autoNotifyEnabled: true,
+  autoLockOnExpiry: true,
+};
+
+export function daysUntilExpiry(isoDate?: string): number | null {
+  if (!isoDate || !/^\d{4}-\d{2}-\d{2}/.test(isoDate)) return null;
+  const target = new Date(`${isoDate.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return null;
+  const today = new Date();
+  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  return Math.round((target.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+export function addDaysIso(baseIso: string | undefined, days: number): string {
+  const today = new Date();
+  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  let start = todayStart;
+  if (baseIso && /^\d{4}-\d{2}-\d{2}/.test(baseIso)) {
+    const parsed = new Date(`${baseIso.slice(0, 10)}T00:00:00`);
+    if (!Number.isNaN(parsed.getTime()) && parsed > todayStart) {
+      start = parsed;
+    }
+  }
+  const next = new Date(start.getTime() + days * 24 * 60 * 60 * 1000);
+  const yyyy = next.getFullYear();
+  const mm = String(next.getMonth() + 1).padStart(2, '0');
+  const dd = String(next.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function normalizePhoneDigits(raw?: string): string {
+  const digits = (raw ?? '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
+export function matchesUserIdentifier(
+  candidate: { email: string; username: string; phone?: string },
+  rawInput: string
+): boolean {
+  const clean = rawInput.trim().toLowerCase();
+  if (!clean) return false;
+  if (candidate.email.toLowerCase() === clean || candidate.username.toLowerCase() === clean) return true;
+  const inputDigits = normalizePhoneDigits(clean);
+  const phoneDigits = normalizePhoneDigits(candidate.phone);
+  return inputDigits.length >= 10 && phoneDigits.length >= 10 && inputDigits === phoneDigits;
+}
+
+function mergeIcmrDefaultTests(existing: LabTestMaster[]): { merged: LabTestMaster[]; addedCount: number } {
+  const byCode = new Set(existing.map((t) => t.code.toUpperCase()));
+  const missing = initialTests
+    .filter((t) => !byCode.has(t.code.toUpperCase()))
+    .map(attachDefaultIndianTemplate);
+  return {
+    merged: [...existing.map(attachDefaultIndianTemplate), ...missing],
+    addedCount: missing.length,
+  };
+}
+
+export interface LocalAccountRecord {
+  userId: string;
+  username: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  department: string;
+  phone: string;
+  passwordHash: string;
+  passwordSalt: string;
+  status: 'Active' | 'Pending' | 'Inactive' | 'Rejected';
+  createdAt: string;
+  lastLogin: string;
+  approvedBy?: string;
+  notes?: string;
+  syncedToSheet?: boolean;
+  locked?: boolean;
+  lockReason?: string;
+  lockedAt?: string;
+  subscriptionEndDate?: string; // ISO YYYY-MM-DD
+  lastNotifiedAt?: string;
+}
 
 interface PersistedState {
+  cleanDataVersion: number;
   bills: LabBill[];
   inventory: InventoryItem[];
   purchaseOrders: PurchaseOrder[];
@@ -75,6 +165,66 @@ interface PersistedState {
   hospitalProfile: HospitalProfile;
   billSeries: BillSeriesConfig;
   auditLogs: AuditLog[];
+  localAccounts: LocalAccountRecord[];
+  subscriptionSettings: SubscriptionSettings;
+  subscriptionNotifications: SubscriptionNotification[];
+}
+
+function zeroInventoryQuantities(items: InventoryItem[]): InventoryItem[] {
+  return items.map((item) => {
+    const seed = initialInventory.find((s) => s.id === item.id || s.code === item.code);
+    return {
+      ...item,
+      batchNo: '',
+      opening: 0,
+      purchased: 0,
+      issued: 0,
+      returned: 0,
+      adjusted: 0,
+      current: 0,
+      testsPerUnit: item.testsPerUnit ?? seed?.testsPerUnit,
+      usagePerTest: item.usagePerTest ?? seed?.usagePerTest,
+      usageUnit: item.usageUnit ?? seed?.usageUnit,
+      linkedTestCode: item.linkedTestCode ?? seed?.linkedTestCode,
+    };
+  });
+}
+
+function ensureDeveloperPermission(perms: RolePermission[]): RolePermission[] {
+  if (perms.some((p) => p.role === 'Developer')) return perms;
+  return [
+    { role: 'Developer', billing: true, inventory: true, accounts: true, reports: true, masters: true, admin: true },
+    ...perms,
+  ];
+}
+
+function createCleanDefaultState(): PersistedState {
+  const enrichedTests = initialTests.map(attachDefaultIndianTemplate);
+  return {
+    cleanDataVersion: CLEAN_DATA_VERSION,
+    bills: [],
+    inventory: zeroInventoryQuantities(initialInventory),
+    purchaseOrders: [],
+    stockMovements: [],
+    accounts: [],
+    vouchers: [],
+    tests: enrichedTests,
+    labReports: [],
+    qcEntries: [],
+    qcSettings: initialQCSettings,
+    sheetsSpreadsheetId: '',
+    doctors: initialDoctors,
+    suppliers: initialSuppliers,
+    departments: initialDepartments,
+    staffUsers: [],
+    rolePermissions: ensureDeveloperPermission(initialRolePermissions),
+    hospitalProfile: initialHospitalProfile,
+    billSeries: initialBillSeries,
+    auditLogs: [],
+    localAccounts: [],
+    subscriptionSettings: DEFAULT_SUBSCRIPTION_SETTINGS,
+    subscriptionNotifications: [],
+  };
 }
 
 function loadInitialState(): PersistedState {
@@ -82,81 +232,134 @@ function loadInitialState(): PersistedState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      const preservedTests = mergeIcmrDefaultTests(
+        Array.isArray(parsed.tests) && parsed.tests.length ? parsed.tests : initialTests
+      ).merged;
+      const preservedInventory = (
+        Array.isArray(parsed.inventory) && parsed.inventory.length ? parsed.inventory : initialInventory
+      ).map((item) => {
+        const seed = initialInventory.find((s) => s.id === item.id || s.code === item.code);
+        return {
+          ...item,
+          testsPerUnit: item.testsPerUnit ?? seed?.testsPerUnit,
+          usagePerTest: item.usagePerTest ?? seed?.usagePerTest,
+          usageUnit: item.usageUnit ?? seed?.usageUnit,
+          linkedTestCode: item.linkedTestCode ?? seed?.linkedTestCode,
+        };
+      });
+
+      // One-time cleanup: empty pre-existing demo patient & reagent purchase data
+      // while preserving all created masters, templates, and reagent item definitions.
+      if ((parsed.cleanDataVersion ?? 0) < CLEAN_DATA_VERSION) {
+        return {
+          cleanDataVersion: CLEAN_DATA_VERSION,
+          bills: [],
+          inventory: zeroInventoryQuantities(preservedInventory),
+          purchaseOrders: [],
+          stockMovements: [],
+          accounts: [],
+          vouchers: [],
+          tests: preservedTests,
+          labReports: [],
+          qcEntries: [],
+          qcSettings: parsed.qcSettings ?? initialQCSettings,
+          sheetsSpreadsheetId: typeof parsed.sheetsSpreadsheetId === 'string' ? parsed.sheetsSpreadsheetId : '',
+          doctors: Array.isArray(parsed.doctors) && parsed.doctors.length ? parsed.doctors : initialDoctors,
+          suppliers: Array.isArray(parsed.suppliers) && parsed.suppliers.length ? parsed.suppliers : initialSuppliers,
+          departments:
+            Array.isArray(parsed.departments) && parsed.departments.length ? parsed.departments : initialDepartments,
+          staffUsers: [],
+          rolePermissions: ensureDeveloperPermission(
+            Array.isArray(parsed.rolePermissions) && parsed.rolePermissions.length
+              ? parsed.rolePermissions
+              : initialRolePermissions
+          ),
+          hospitalProfile: parsed.hospitalProfile ?? initialHospitalProfile,
+          billSeries: initialBillSeries,
+          auditLogs: [],
+          localAccounts: Array.isArray(parsed.localAccounts) ? parsed.localAccounts : [],
+          subscriptionSettings: parsed.subscriptionSettings ?? DEFAULT_SUBSCRIPTION_SETTINGS,
+          subscriptionNotifications: Array.isArray(parsed.subscriptionNotifications)
+            ? parsed.subscriptionNotifications
+            : [],
+        };
+      }
+
       return {
-        bills: parsed.bills?.length ? parsed.bills : initialBills,
-        inventory: parsed.inventory?.length
-          ? parsed.inventory.map((item) => {
-              const seed = initialInventory.find((s) => s.id === item.id || s.code === item.code);
-              return {
-                ...item,
-                testsPerUnit: item.testsPerUnit ?? seed?.testsPerUnit,
-                usagePerTest: item.usagePerTest ?? seed?.usagePerTest,
-                usageUnit: item.usageUnit ?? seed?.usageUnit,
-                linkedTestCode: item.linkedTestCode ?? seed?.linkedTestCode,
-              };
-            })
-          : initialInventory,
-        purchaseOrders: parsed.purchaseOrders?.length ? parsed.purchaseOrders : initialPurchaseOrders,
-        stockMovements: parsed.stockMovements?.length ? parsed.stockMovements : initialStockMovements,
-        accounts: parsed.accounts?.length ? parsed.accounts : initialAccounts,
-        vouchers: parsed.vouchers?.length ? parsed.vouchers : initialVouchers,
-        tests: (parsed.tests?.length ? parsed.tests : initialTests).map(attachDefaultIndianTemplate),
-        labReports: parsed.labReports?.length
-          ? parsed.labReports
-          : createInitialLabReports((parsed.tests?.length ? parsed.tests : initialTests).map(attachDefaultIndianTemplate)),
-        qcEntries: parsed.qcEntries?.length ? parsed.qcEntries : createInitialQCEntries(),
+        cleanDataVersion: CLEAN_DATA_VERSION,
+        bills: Array.isArray(parsed.bills) ? parsed.bills : [],
+        inventory: preservedInventory,
+        purchaseOrders: Array.isArray(parsed.purchaseOrders) ? parsed.purchaseOrders : [],
+        stockMovements: Array.isArray(parsed.stockMovements) ? parsed.stockMovements : [],
+        accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
+        vouchers: Array.isArray(parsed.vouchers) ? parsed.vouchers : [],
+        tests: preservedTests,
+        labReports: Array.isArray(parsed.labReports) ? parsed.labReports : [],
+        qcEntries: Array.isArray(parsed.qcEntries) ? parsed.qcEntries : [],
         qcSettings: parsed.qcSettings ?? initialQCSettings,
         sheetsSpreadsheetId: typeof parsed.sheetsSpreadsheetId === 'string' ? parsed.sheetsSpreadsheetId : '',
-        doctors: parsed.doctors?.length ? parsed.doctors : initialDoctors,
-        suppliers: parsed.suppliers?.length ? parsed.suppliers : initialSuppliers,
-        departments: parsed.departments?.length ? parsed.departments : initialDepartments,
-        staffUsers: parsed.staffUsers?.length ? parsed.staffUsers : initialStaffUsers,
-        rolePermissions: parsed.rolePermissions?.length ? parsed.rolePermissions : initialRolePermissions,
+        doctors: Array.isArray(parsed.doctors) ? parsed.doctors : initialDoctors,
+        suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : initialSuppliers,
+        departments: Array.isArray(parsed.departments) ? parsed.departments : initialDepartments,
+        staffUsers: Array.isArray(parsed.staffUsers) ? parsed.staffUsers : [],
+        rolePermissions: ensureDeveloperPermission(
+          Array.isArray(parsed.rolePermissions) && parsed.rolePermissions.length
+            ? parsed.rolePermissions
+            : initialRolePermissions
+        ),
         hospitalProfile: parsed.hospitalProfile ?? initialHospitalProfile,
         billSeries: parsed.billSeries ?? initialBillSeries,
-        auditLogs: parsed.auditLogs?.length ? parsed.auditLogs : initialAuditLogs,
+        auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+        localAccounts: Array.isArray(parsed.localAccounts) ? parsed.localAccounts : [],
+        subscriptionSettings: parsed.subscriptionSettings ?? DEFAULT_SUBSCRIPTION_SETTINGS,
+        subscriptionNotifications: Array.isArray(parsed.subscriptionNotifications)
+          ? parsed.subscriptionNotifications
+          : [],
       };
     }
   } catch {
     // ignore storage errors
   }
-  const enrichedTests = initialTests.map(attachDefaultIndianTemplate);
-  return {
-    bills: initialBills,
-    inventory: initialInventory,
-    purchaseOrders: initialPurchaseOrders,
-    stockMovements: initialStockMovements,
-    accounts: initialAccounts,
-    vouchers: initialVouchers,
-    tests: enrichedTests,
-    labReports: createInitialLabReports(enrichedTests),
-    qcEntries: createInitialQCEntries(),
-    qcSettings: initialQCSettings,
-    sheetsSpreadsheetId: '',
-    doctors: initialDoctors,
-    suppliers: initialSuppliers,
-    departments: initialDepartments,
-    staffUsers: initialStaffUsers,
-    rolePermissions: initialRolePermissions,
-    hospitalProfile: initialHospitalProfile,
-    billSeries: initialBillSeries,
-    auditLogs: initialAuditLogs,
-  };
+  return createCleanDefaultState();
 }
 
 interface LabSuiteContextValue extends PersistedState {
   activeRoute: RouteId;
   activeTabHint: string | null;
   selectedBillId: string;
+  editingBillId: string;
   selectedReportId: string;
   currentUser: string;
   setCurrentUser: (username: string) => void;
+  authSession: AuthSession | null;
+  signInSession: (session: AuthSession) => void;
+  signOutSession: () => Promise<void>;
+  isDeveloperMode: boolean;
+  isDeveloperStrict: boolean;
+  setDeveloperPreview: (enabled: boolean) => void;
+  addLocalAccount: (record: LocalAccountRecord) => void;
+  updateLocalAccount: (userId: string, patch: Partial<LocalAccountRecord>) => void;
+  deleteLocalAccount: (userId: string) => void;
+  markLocalAccountsSynced: (userIds: string[]) => void;
+  syncFromSheetProfiles: (profiles: SheetUserProfile[]) => void;
+  updateSubscriptionSettings: (settings: SubscriptionSettings) => void;
+  toggleUserLock: (userId: string, locked: boolean, reason?: string) => void;
+  enforceAutoLockNow: () => number;
+  syncIcmrDefaultTests: () => number;
+  updateUserSubscription: (userId: string, expiryDate: string) => void;
+  sendSubscriptionNotification: (userId: string) => void;
+  sendAllExpiringNotifications: () => number;
+  acknowledgeSubscriptionNotification: (id: string) => void;
+  deleteSubscriptionNotification: (id: string) => void;
   overdueQCAlerts: QCAlertItem[];
   qcPrefill: { department: string; analyzer: string } | null;
   clearQcPrefill: () => void;
   openQCForAnalyzer: (department: string, analyzer: string) => void;
   saveQCEntry: (entry: Omit<QCRunEntry, 'id' | 'zScore' | 'rule' | 'status'>) => QCRunEntry;
-  bulkSaveQCEntries: (entries: Array<Omit<QCRunEntry, 'id' | 'zScore' | 'rule' | 'status'>>, sourceName?: string) => QCRunEntry[];
+  bulkSaveQCEntries: (
+    entries: Array<Omit<QCRunEntry, 'id' | 'zScore' | 'rule' | 'status'>>,
+    sourceName?: string
+  ) => QCRunEntry[];
   recordQCCorrection: (qcId: string, correction: QCCorrectionEntry) => void;
   deleteQCEntry: (qcId: string) => void;
   updateQCSettings: (settings: QCSettings) => void;
@@ -166,6 +369,7 @@ interface LabSuiteContextValue extends PersistedState {
   openReceipt: (billId: string) => void;
   openLabReport: (reportId: string) => void;
   saveLabReport: (report: LabReport) => void;
+  deleteLabReport: (reportId: string) => void;
   createReportFromBill: (billId: string) => LabReport | null;
   createReportForTests: (payload: {
     patientName: string;
@@ -180,22 +384,39 @@ interface LabSuiteContextValue extends PersistedState {
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void;
   clearToast: () => void;
   addBill: (bill: Omit<LabBill, 'id' | 'billNo' | 'sampleId' | 'dateTime' | 'isoDate' | 'billedBy'>) => LabBill;
+  updateBill: (billId: string, bill: Omit<LabBill, 'id' | 'billNo' | 'sampleId' | 'dateTime' | 'isoDate' | 'billedBy'>) => LabBill | null;
+  openEditBill: (billId: string) => void;
+  clearEditingBill: () => void;
+  deleteBill: (billId: string) => void;
   adjustStock: (itemId: string, delta: number, remarks: string) => void;
   addStockMovement: (movement: Omit<StockMovement, 'id' | 'refNo' | 'date' | 'user'>) => void;
+  updateStockMovement: (movementId: string, updates: Partial<Omit<StockMovement, 'id' | 'refNo' | 'user'>>) => void;
+  deleteStockMovement: (movementId: string) => void;
   addPurchaseOrder: (po: Omit<PurchaseOrder, 'id' | 'poNo' | 'date' | 'status'>) => void;
+  updatePurchaseOrder: (poId: string, updates: Partial<Omit<PurchaseOrder, 'id' | 'poNo'>>) => void;
   receivePurchaseOrder: (poId: string) => void;
+  deletePurchaseOrder: (poId: string) => void;
   recordAccountPayment: (accountId: string, amount: number, paymentMode: string, reference: string) => void;
+  deleteAccount: (accountId: string) => void;
   addVoucher: (v: Omit<VoucherEntry, 'id' | 'voucherNo' | 'date' | 'createdBy'>) => void;
+  deleteVoucher: (voucherId: string) => void;
   saveTest: (test: Omit<LabTestMaster, 'id'> & { id?: string }) => LabTestMaster;
+  deleteTest: (testId: string) => void;
   saveDoctor: (doctor: Omit<DoctorMaster, 'id'> & { id?: string }) => void;
+  deleteDoctor: (doctorId: string) => void;
   saveSupplier: (supplier: Omit<SupplierMaster, 'id'> & { id?: string }) => void;
+  deleteSupplier: (supplierId: string) => void;
   saveDepartment: (dept: Omit<DepartmentMaster, 'id'> & { id?: string }) => void;
+  deleteDepartment: (deptId: string) => void;
   saveInventoryItem: (item: Omit<InventoryItem, 'id'> & { id?: string }) => void;
+  deleteInventoryItem: (itemId: string) => void;
   addStaffUser: (user: Omit<StaffUser, 'id' | 'lastActive'>) => void;
   toggleStaffActive: (userId: string) => void;
+  deleteStaffUser: (userId: string) => void;
   toggleRolePermission: (role: UserRole, key: keyof Omit<RolePermission, 'role'>) => void;
   updateHospitalProfile: (profile: HospitalProfile) => void;
   updateBillSeries: (series: BillSeriesConfig) => void;
+  clearTransactionData: () => void;
   resetAllData: () => void;
 }
 
@@ -205,11 +426,15 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [state, setState] = useState<PersistedState>(() => loadInitialState());
   const [activeRoute, setActiveRoute] = useState<RouteId>('dashboard');
   const [activeTabHint, setActiveTabHint] = useState<string | null>(null);
-  const [selectedBillId, setSelectedBillId] = useState<string>(state.bills[0]?.id ?? 'bill-1');
-  const [selectedReportId, setSelectedReportId] = useState<string>(state.labReports[0]?.id ?? 'rpt-1');
+  const [selectedBillId, setSelectedBillId] = useState<string>('');
+  const [editingBillId, setEditingBillId] = useState<string>('');
+  const [selectedReportId, setSelectedReportId] = useState<string>('');
   const [qcPrefill, setQcPrefill] = useState<{ department: string; analyzer: string } | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
-  const [currentUser, setCurrentUser] = useState<string>('gmhhospital');
+  // Authenticated session is kept strictly in memory (never localStorage) for security.
+  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
+  const [developerPreview, setDeveloperPreview] = useState<boolean>(false);
+  const [currentUser, setCurrentUser] = useState<string>('guest');
 
   useEffect(() => {
     try {
@@ -219,24 +444,524 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [state]);
 
+  const isDeveloperMode = Boolean(
+    authSession && (authSession.isDeveloper || authSession.role === 'Developer' || authSession.role === 'Super Admin' || developerPreview)
+  );
+
   const showToast = (message: string, type: 'success' | 'info' | 'error' = 'success') => {
     setToast({ message, type });
     window.setTimeout(() => {
       setToast((prev) => (prev?.message === message ? null : prev));
-    }, 3200);
+    }, 3400);
   };
 
   const pushAudit = (prev: PersistedState, module: string, action: string, details: string): AuditLog[] => [
     {
       id: `al-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       timestamp: nowTimestamp(),
-      user: currentUser,
+      user: authSession?.username || currentUser,
       module,
       action,
       details,
     },
-    ...prev.auditLogs.slice(0, 49),
+    ...prev.auditLogs.slice(0, 99),
   ];
+
+  const signInSession = (session: AuthSession) => {
+    setAuthSession(session);
+    setCurrentUser(session.username);
+    setDeveloperPreview(session.isDeveloper || session.role === 'Developer');
+    setActiveRoute('dashboard');
+    setActiveTabHint(null);
+    showToast(`Signed in as ${session.fullName || session.username} (${session.role}).`);
+  };
+
+  const signOutSession = async () => {
+    try {
+      await googleLogout();
+    } catch {
+      // ignore if signed out from local/sheet session only
+    }
+    setAuthSession(null);
+    setDeveloperPreview(false);
+    setCurrentUser('guest');
+    setActiveRoute('dashboard');
+    showToast('Signed out securely.', 'info');
+  };
+
+  const addLocalAccount = (record: LocalAccountRecord) => {
+    setState((prev) => ({
+      ...prev,
+      localAccounts: [record, ...prev.localAccounts.filter((a) => a.email.toLowerCase() !== record.email.toLowerCase())],
+      auditLogs: pushAudit(prev, 'Auth', 'User Registered', `${record.fullName} (${record.email}) — ${record.status}`),
+    }));
+  };
+
+  const updateLocalAccount = (userId: string, patch: Partial<LocalAccountRecord>) => {
+    setState((prev) => ({
+      ...prev,
+      localAccounts: prev.localAccounts.map((a) => (a.userId === userId ? { ...a, ...patch } : a)),
+    }));
+  };
+
+  const deleteLocalAccount = (userId: string) => {
+    setState((prev) => ({
+      ...prev,
+      localAccounts: prev.localAccounts.filter((a) => a.userId !== userId),
+      auditLogs: pushAudit(prev, 'Auth', 'Removed Local User', `Deleted user ID ${userId}`),
+    }));
+    showToast('User removed from local queue.', 'info');
+  };
+
+  const markLocalAccountsSynced = (userIds: string[]) => {
+    const idSet = new Set(userIds);
+    setState((prev) => ({
+      ...prev,
+      localAccounts: prev.localAccounts.map((a) => (idSet.has(a.userId) ? { ...a, syncedToSheet: true } : a)),
+    }));
+  };
+
+  const syncFromSheetProfiles = (profiles: SheetUserProfile[]) => {
+    setState((prev) => {
+      const sheetUsers: StaffUser[] = profiles.map((p) => {
+        const prevLocal = prev.staffUsers.find((u) => u.id === p.userId || u.email.toLowerCase() === p.email.toLowerCase());
+        return {
+          id: p.userId,
+          username: p.username,
+          fullName: p.fullName || p.username,
+          role: p.role,
+          department: p.department,
+          email: p.email,
+          lastActive: p.lastLogin || p.status,
+          active: p.status === 'Active',
+          locked: p.locked ?? prevLocal?.locked ?? false,
+          lockReason: p.lockReason || prevLocal?.lockReason || '',
+          subscriptionEndDate: p.subscriptionEndDate || prevLocal?.subscriptionEndDate || '',
+          lastNotifiedAt: p.lastNotifiedAt || prevLocal?.lastNotifiedAt,
+        };
+      });
+      return {
+        ...prev,
+        staffUsers: sheetUsers,
+      };
+    });
+  };
+
+  const buildSubNotification = (
+    u: { userId: string; username: string; fullName: string; email: string; expiryDate: string },
+    daysLeft: number,
+    autoSent: boolean
+  ): SubscriptionNotification => {
+    const severity: SubscriptionNotification['severity'] =
+      daysLeft < 0 ? 'expired' : daysLeft <= 5 ? 'critical' : 'warning';
+    const message =
+      daysLeft < 0
+        ? `Subscription expired ${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? '' : 's'} ago (${u.expiryDate}). Renew immediately to restore uninterrupted access.`
+        : daysLeft === 0
+          ? `Subscription expires today (${u.expiryDate}). Renew now to prevent account lock.`
+          : `Subscription ends in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (on ${u.expiryDate}). Please renew before expiry.`;
+    return {
+      id: `subn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: u.userId,
+      username: u.username,
+      fullName: u.fullName || u.username,
+      email: u.email,
+      expiryDate: u.expiryDate,
+      daysRemaining: daysLeft,
+      severity,
+      sentAt: nowTimestamp(),
+      autoSent,
+      acknowledged: false,
+      message,
+    };
+  };
+
+  // Automatically dispatch default reminder notifications (default: 15 days before expiry)
+  useEffect(() => {
+    if (!state.subscriptionSettings.autoNotifyEnabled) return;
+    const warningDays = Math.max(1, state.subscriptionSettings.defaultWarningDays || 15);
+    const todayIso = new Date().toISOString().slice(0, 10);
+
+    const unified = new Map<string, { userId: string; username: string; fullName: string; email: string; expiryDate: string }>();
+    state.localAccounts.forEach((a) => {
+      if (a.subscriptionEndDate) {
+        unified.set(a.email.toLowerCase(), {
+          userId: a.userId,
+          username: a.username,
+          fullName: a.fullName,
+          email: a.email,
+          expiryDate: a.subscriptionEndDate,
+        });
+      }
+    });
+    state.staffUsers.forEach((u) => {
+      if (u.subscriptionEndDate && !unified.has(u.email.toLowerCase())) {
+        unified.set(u.email.toLowerCase(), {
+          userId: u.id,
+          username: u.username,
+          fullName: u.fullName,
+          email: u.email,
+          expiryDate: u.subscriptionEndDate,
+        });
+      }
+    });
+
+    const toCreate: SubscriptionNotification[] = [];
+    unified.forEach((u) => {
+      const daysLeft = daysUntilExpiry(u.expiryDate);
+      if (daysLeft === null || daysLeft > warningDays) return;
+      const alreadySent = state.subscriptionNotifications.some(
+        (n) =>
+          n.email.toLowerCase() === u.email.toLowerCase() &&
+          n.expiryDate === u.expiryDate &&
+          (n.sentAt.startsWith(todayIso) || !n.acknowledged)
+      );
+      if (!alreadySent) {
+        toCreate.push(buildSubNotification(u, daysLeft, true));
+      }
+    });
+
+    if (toCreate.length > 0) {
+      setState((prev) => ({
+        ...prev,
+        subscriptionNotifications: [...toCreate, ...prev.subscriptionNotifications].slice(0, 200),
+      }));
+    }
+  }, [state.localAccounts, state.staffUsers, state.subscriptionSettings, state.subscriptionNotifications]);
+
+  // Auto-lock any non-Developer account whose full subscription period has ended
+  useEffect(() => {
+    if (!state.subscriptionSettings.autoLockOnExpiry) return;
+    const expiredLocalIds = state.localAccounts
+      .filter((a) => {
+        if (a.role === 'Developer' || a.locked) return false;
+        const dl = daysUntilExpiry(a.subscriptionEndDate);
+        return dl !== null && dl < 0;
+      })
+      .map((a) => a.userId);
+    const expiredStaffIds = state.staffUsers
+      .filter((u) => {
+        if (u.role === 'Developer' || u.locked) return false;
+        const dl = daysUntilExpiry(u.subscriptionEndDate);
+        return dl !== null && dl < 0;
+      })
+      .map((u) => u.id);
+
+    if (expiredLocalIds.length === 0 && expiredStaffIds.length === 0) return;
+
+    const stamp = nowTimestamp();
+    const localSet = new Set(expiredLocalIds);
+    const staffSet = new Set(expiredStaffIds);
+    setState((prev) => ({
+      ...prev,
+      localAccounts: prev.localAccounts.map((a) =>
+        localSet.has(a.userId)
+          ? {
+              ...a,
+              locked: true,
+              lockedAt: stamp,
+              lockReason: `Subscription ended on ${a.subscriptionEndDate} — Auto-locked by Developer policy`,
+            }
+          : a
+      ),
+      staffUsers: prev.staffUsers.map((u) =>
+        staffSet.has(u.id)
+          ? {
+              ...u,
+              locked: true,
+              lockedAt: stamp,
+              lockReason: `Subscription ended on ${u.subscriptionEndDate} — Auto-locked by Developer policy`,
+            }
+          : u
+      ),
+      auditLogs: pushAudit(
+        prev,
+        'Masters',
+        'Auto-Locked Expired Accounts',
+        `Locked ${new Set([...expiredLocalIds, ...expiredStaffIds]).size} account(s) after subscription end`
+      ),
+    }));
+  }, [state.localAccounts, state.staffUsers, state.subscriptionSettings.autoLockOnExpiry]);
+
+  const isDeveloperStrict = Boolean(
+    authSession && (authSession.isDeveloper || authSession.role === 'Developer')
+  );
+
+  const enforceAutoLockNow = (): number => {
+    if (!isDeveloperStrict) {
+      showToast('Only Developer accounts can enforce auto-lock rules.', 'error');
+      return 0;
+    }
+    const stamp = nowTimestamp();
+    let count = 0;
+    const lockedEmails = new Set<string>();
+    const nextLocal = state.localAccounts.map((a) => {
+      if (a.role === 'Developer' || a.locked) return a;
+      const dl = daysUntilExpiry(a.subscriptionEndDate);
+      if (dl !== null && dl < 0) {
+        count += 1;
+        lockedEmails.add(a.email.toLowerCase());
+        return {
+          ...a,
+          locked: true,
+          lockedAt: stamp,
+          lockReason: `Subscription ended on ${a.subscriptionEndDate} — Auto-locked by Developer policy`,
+        };
+      }
+      return a;
+    });
+    const nextStaff = state.staffUsers.map((u) => {
+      if (u.role === 'Developer' || u.locked) return u;
+      const dl = daysUntilExpiry(u.subscriptionEndDate);
+      if (dl !== null && dl < 0) {
+        if (!lockedEmails.has(u.email.toLowerCase())) count += 1;
+        return {
+          ...u,
+          locked: true,
+          lockedAt: stamp,
+          lockReason: `Subscription ended on ${u.subscriptionEndDate} — Auto-locked by Developer policy`,
+        };
+      }
+      return u;
+    });
+    if (count === 0) {
+      showToast('No unlocked expired user accounts found.', 'info');
+      return 0;
+    }
+    setState((prev) => ({
+      ...prev,
+      localAccounts: nextLocal,
+      staffUsers: nextStaff,
+      auditLogs: pushAudit(prev, 'Masters', 'Enforced Auto-Lock', `Auto-locked ${count} expired account(s)`),
+    }));
+    showToast(`Auto-locked ${count} expired user account${count === 1 ? '' : 's'}.`, 'info');
+    return count;
+  };
+
+  const syncIcmrDefaultTests = (): number => {
+    const { merged, addedCount } = mergeIcmrDefaultTests(state.tests);
+    setState((prev) => ({
+      ...prev,
+      tests: merged,
+      auditLogs: pushAudit(
+        prev,
+        'Masters',
+        'Synced ICMR Test Catalog',
+        addedCount > 0
+          ? `Added ${addedCount} missing ICMR test(s); kept existing customized reference ranges.`
+          : 'All ICMR default tests are already present.'
+      ),
+    }));
+    if (addedCount > 0) {
+      showToast(`Added ${addedCount} default ICMR test${addedCount === 1 ? '' : 's'}. Existing reference edits were kept.`);
+    } else {
+      showToast(`All ${merged.length} ICMR default tests are already loaded.`, 'info');
+    }
+    return addedCount;
+  };
+
+  const updateSubscriptionSettings = (settings: SubscriptionSettings) => {
+    if (!isDeveloperStrict && settings.autoLockOnExpiry !== state.subscriptionSettings.autoLockOnExpiry) {
+      showToast('Only the Developer can change the Auto-Lock on Expiry policy.', 'error');
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      subscriptionSettings: {
+        ...settings,
+        defaultWarningDays: Math.max(1, Math.min(90, Number(settings.defaultWarningDays) || 15)),
+      },
+      auditLogs: pushAudit(
+        prev,
+        'Masters',
+        'Updated Subscription Policy',
+        `Default reminder: ${settings.defaultWarningDays}d before expiry · Auto-notify: ${settings.autoNotifyEnabled ? 'ON' : 'OFF'} · Auto-lock on expiry: ${settings.autoLockOnExpiry ? 'ON' : 'OFF'}`
+      ),
+    }));
+    showToast(`Default subscription reminder set to ${settings.defaultWarningDays} days before expiry.`);
+  };
+
+  const toggleUserLock = (userId: string, locked: boolean, reason = '') => {
+    if (!locked && !isDeveloperStrict) {
+      showToast('Only the Developer has permission to unlock a locked user account.', 'error');
+      return;
+    }
+    const lockedAt = locked ? nowTimestamp() : '';
+    const cleanReason = locked ? reason.trim() || 'Locked by Developer from Masters' : '';
+    let matchedName = userId;
+    setState((prev) => {
+      const nextLocal = prev.localAccounts.map((a) => {
+        if (a.userId === userId) {
+          matchedName = a.fullName || a.username;
+          return { ...a, locked, lockReason: cleanReason, lockedAt };
+        }
+        return a;
+      });
+      const nextStaff = prev.staffUsers.map((u) => {
+        if (u.id === userId) {
+          matchedName = u.fullName || u.username;
+          return { ...u, locked, lockReason: cleanReason, lockedAt };
+        }
+        return u;
+      });
+      return {
+        ...prev,
+        localAccounts: nextLocal,
+        staffUsers: nextStaff,
+        auditLogs: pushAudit(
+          prev,
+          'Masters',
+          locked ? 'Locked User Account' : 'Developer Unlocked Account',
+          `${matchedName}${cleanReason ? ` — ${cleanReason}` : ''}`
+        ),
+      };
+    });
+    showToast(locked ? `User locked: ${matchedName}` : `User unlocked by Developer: ${matchedName}`, locked ? 'info' : 'success');
+  };
+
+  const updateUserSubscription = (userId: string, expiryDate: string) => {
+    let matchedName = userId;
+    setState((prev) => ({
+      ...prev,
+      localAccounts: prev.localAccounts.map((a) => {
+        if (a.userId === userId) {
+          matchedName = a.fullName || a.username;
+          return { ...a, subscriptionEndDate: expiryDate };
+        }
+        return a;
+      }),
+      staffUsers: prev.staffUsers.map((u) => {
+        if (u.id === userId) {
+          matchedName = u.fullName || u.username;
+          return { ...u, subscriptionEndDate: expiryDate };
+        }
+        return u;
+      }),
+      auditLogs: pushAudit(
+        prev,
+        'Masters',
+        'Updated Subscription Expiry',
+        `${matchedName} → ${expiryDate || 'Cleared'}`
+      ),
+    }));
+    showToast(expiryDate ? `Subscription expiry updated to ${expiryDate}.` : 'Subscription expiry date cleared.');
+  };
+
+  const sendSubscriptionNotification = (userId: string) => {
+    const localMatch = state.localAccounts.find((a) => a.userId === userId);
+    const staffMatch = state.staffUsers.find((u) => u.id === userId);
+    const target = localMatch
+      ? {
+          userId: localMatch.userId,
+          username: localMatch.username,
+          fullName: localMatch.fullName,
+          email: localMatch.email,
+          expiryDate: localMatch.subscriptionEndDate ?? '',
+        }
+      : staffMatch
+        ? {
+            userId: staffMatch.id,
+            username: staffMatch.username,
+            fullName: staffMatch.fullName,
+            email: staffMatch.email,
+            expiryDate: staffMatch.subscriptionEndDate ?? '',
+          }
+        : null;
+    if (!target || !target.expiryDate) {
+      showToast('Set a subscription expiry date for this user first.', 'error');
+      return;
+    }
+    const daysLeft = daysUntilExpiry(target.expiryDate) ?? 0;
+    const notif = buildSubNotification(target, daysLeft, false);
+    const stamp = nowTimestamp();
+    setState((prev) => ({
+      ...prev,
+      subscriptionNotifications: [notif, ...prev.subscriptionNotifications].slice(0, 200),
+      localAccounts: prev.localAccounts.map((a) => (a.userId === userId ? { ...a, lastNotifiedAt: stamp } : a)),
+      staffUsers: prev.staffUsers.map((u) => (u.id === userId ? { ...u, lastNotifiedAt: stamp } : u)),
+      auditLogs: pushAudit(
+        prev,
+        'Users',
+        'Sent Subscription Reminder',
+        `Notified ${target.fullName} (${target.email}) — expiry ${target.expiryDate}`
+      ),
+    }));
+    showToast(`Expiry notification sent to ${target.fullName}.`);
+  };
+
+  const sendAllExpiringNotifications = (): number => {
+    const warningDays = Math.max(1, state.subscriptionSettings.defaultWarningDays || 15);
+    const map = new Map<string, { userId: string; username: string; fullName: string; email: string; expiryDate: string }>();
+    state.localAccounts.forEach((a) => {
+      if (a.subscriptionEndDate) {
+        map.set(a.email.toLowerCase(), {
+          userId: a.userId,
+          username: a.username,
+          fullName: a.fullName,
+          email: a.email,
+          expiryDate: a.subscriptionEndDate,
+        });
+      }
+    });
+    state.staffUsers.forEach((u) => {
+      if (u.subscriptionEndDate && !map.has(u.email.toLowerCase())) {
+        map.set(u.email.toLowerCase(), {
+          userId: u.id,
+          username: u.username,
+          fullName: u.fullName,
+          email: u.email,
+          expiryDate: u.subscriptionEndDate,
+        });
+      }
+    });
+    const sent: SubscriptionNotification[] = [];
+    map.forEach((u) => {
+      const daysLeft = daysUntilExpiry(u.expiryDate);
+      if (daysLeft !== null && daysLeft <= warningDays) {
+        sent.push(buildSubNotification(u, daysLeft, false));
+      }
+    });
+    if (sent.length === 0) {
+      showToast(`No users are expiring within the next ${warningDays} days.`, 'info');
+      return 0;
+    }
+    const stamp = nowTimestamp();
+    const sentEmails = new Set(sent.map((n) => n.email.toLowerCase()));
+    setState((prev) => ({
+      ...prev,
+      subscriptionNotifications: [...sent, ...prev.subscriptionNotifications].slice(0, 200),
+      localAccounts: prev.localAccounts.map((a) =>
+        sentEmails.has(a.email.toLowerCase()) ? { ...a, lastNotifiedAt: stamp } : a
+      ),
+      staffUsers: prev.staffUsers.map((u) =>
+        sentEmails.has(u.email.toLowerCase()) ? { ...u, lastNotifiedAt: stamp } : u
+      ),
+      auditLogs: pushAudit(
+        prev,
+        'Masters',
+        'Bulk Subscription Reminders',
+        `Sent ${sent.length} expiry notification(s) (≤${warningDays}d window)`
+      ),
+    }));
+    showToast(`Sent ${sent.length} subscription expiry notification${sent.length === 1 ? '' : 's'}.`);
+    return sent.length;
+  };
+
+  const acknowledgeSubscriptionNotification = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      subscriptionNotifications: prev.subscriptionNotifications.map((n) =>
+        n.id === id ? { ...n, acknowledged: true } : n
+      ),
+    }));
+  };
+
+  const deleteSubscriptionNotification = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      subscriptionNotifications: prev.subscriptionNotifications.filter((n) => n.id !== id),
+    }));
+  };
 
   const navigate = (route: RouteId, tabHint: string | null = null) => {
     setActiveRoute(route);
@@ -259,8 +984,8 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       billNo,
       sampleId,
       dateTime: nowTimestamp(),
-      isoDate: '2026-12-28',
-      billedBy: currentUser,
+      isoDate: new Date().toISOString().slice(0, 10),
+      billedBy: authSession?.username || currentUser,
     };
     setState((prev) => {
       const nextAccounts = [...prev.accounts];
@@ -274,7 +999,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           total: newBill.netAmount,
           paid: newBill.paidAmount,
           balanceDue: newBill.balanceDue,
-          dueDate: '04 Jan 2027',
+          dueDate: 'Next 7 days',
           status: newBill.paidAmount > 0 ? 'Partial' : 'Pending',
           notes: `Auto-linked from Lab Bill ${billNo}`,
         });
@@ -288,11 +1013,136 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           labBillNextNo: prev.billSeries.labBillNextNo + 1,
           sampleNextNo: prev.billSeries.sampleNextNo + 1,
         },
-        auditLogs: pushAudit(prev, 'Billing', newBill.status === 'Draft' ? 'Saved Draft Bill' : 'Created Lab Bill', `${billNo} for ${newBill.patientName} (₹${newBill.netAmount.toLocaleString('en-IN')})`),
+        auditLogs: pushAudit(
+          prev,
+          'Billing',
+          newBill.status === 'Draft' ? 'Saved Draft Bill' : 'Created Lab Bill',
+          `${billNo} for ${newBill.patientName} (₹${newBill.netAmount.toLocaleString('en-IN')})`
+        ),
       };
     });
     setSelectedBillId(newBill.id);
     return newBill;
+  };
+
+  const openEditBill = (billId: string) => {
+    setEditingBillId(billId);
+    setActiveRoute('new-bill');
+    setActiveTabHint(null);
+  };
+
+  const clearEditingBill = () => {
+    setEditingBillId('');
+  };
+
+  const updateBill: LabSuiteContextValue['updateBill'] = (billId, payload) => {
+    let updatedBill: LabBill | null = null;
+    setState((prev) => {
+      const existing = prev.bills.find((b) => b.id === billId);
+      if (!existing) return prev;
+      updatedBill = {
+        ...existing,
+        ...payload,
+        id: existing.id,
+        billNo: existing.billNo,
+        sampleId: existing.sampleId,
+        dateTime: existing.dateTime,
+        isoDate: existing.isoDate,
+        billedBy: existing.billedBy,
+      };
+      const bills = prev.bills.map((b) => (b.id === billId ? updatedBill! : b));
+      const matchedAcc = prev.accounts.find((a) => a.notes?.includes(existing.billNo));
+      let nextAccounts = prev.accounts;
+      if (updatedBill.balanceDue > 0 || updatedBill.paymentMode === 'IP Credit' || updatedBill.paymentMode === 'TPA Credit') {
+        const acctType = updatedBill.visitType === 'IP' ? ('IP Credit' as const) : ('Receivable' as const);
+        const acctStatus = updatedBill.balanceDue === 0 ? ('Paid' as const) : updatedBill.paidAmount > 0 ? ('Partial' as const) : ('Pending' as const);
+        if (matchedAcc) {
+          nextAccounts = prev.accounts.map((a) =>
+            a.id === matchedAcc.id
+              ? {
+                  ...a,
+                  partyName: updatedBill!.patientName,
+                  accountType: acctType,
+                  total: updatedBill!.netAmount,
+                  paid: updatedBill!.paidAmount,
+                  balanceDue: updatedBill!.balanceDue,
+                  status: acctStatus,
+                }
+              : a
+          );
+        } else {
+          nextAccounts = [
+            {
+              id: `acc-${Date.now()}`,
+              docNo: existing.billNo,
+              date: todayFormatted(),
+              partyName: updatedBill.patientName,
+              accountType: acctType,
+              total: updatedBill.netAmount,
+              paid: updatedBill.paidAmount,
+              balanceDue: updatedBill.balanceDue,
+              dueDate: 'Due on discharge / 15 days',
+              status: acctStatus,
+              notes: `Linked to ${existing.billNo}`,
+            },
+            ...prev.accounts,
+          ];
+        }
+      } else if (matchedAcc && updatedBill.balanceDue === 0) {
+        nextAccounts = prev.accounts.map((a) =>
+          a.id === matchedAcc.id
+            ? { ...a, partyName: updatedBill!.patientName, total: updatedBill!.netAmount, paid: updatedBill!.paidAmount, balanceDue: 0, status: 'Paid' as const }
+            : a
+        );
+      }
+
+      const nextReports = prev.labReports.map((r) =>
+        r.billId === billId || r.billNo === existing.billNo
+          ? {
+              ...r,
+              patientName: updatedBill!.patientName,
+              uhid: updatedBill!.uhid,
+              age: updatedBill!.age,
+              sex: updatedBill!.sex,
+              phone: updatedBill!.phone,
+              referredDoctor: updatedBill!.referredDoctor,
+              referredDept: updatedBill!.referredDept,
+            }
+          : r
+      );
+
+      return {
+        ...prev,
+        bills,
+        accounts: nextAccounts,
+        labReports: nextReports,
+        auditLogs: pushAudit(
+          prev,
+          'Billing',
+          'Updated Lab Bill',
+          `${existing.billNo} for ${updatedBill.patientName} (₹${updatedBill.netAmount.toLocaleString('en-IN')})`
+        ),
+      };
+    });
+    setSelectedBillId(billId);
+    setEditingBillId('');
+    return updatedBill;
+  };
+
+  const deleteBill = (billId: string) => {
+    setState((prev) => {
+      const target = prev.bills.find((b) => b.id === billId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        bills: prev.bills.filter((b) => b.id !== billId),
+        accounts: prev.accounts.filter((a) => !a.notes?.includes(target.billNo)),
+        auditLogs: pushAudit(prev, 'Billing', 'Deleted Lab Bill', `${target.billNo} (${target.patientName})`),
+      };
+    });
+    setSelectedBillId((prev) => (prev === billId ? '' : prev));
+    setEditingBillId((prev) => (prev === billId ? '' : prev));
+    showToast('Lab bill deleted.', 'info');
   };
 
   const adjustStock = (itemId: string, delta: number, remarks: string) => {
@@ -320,17 +1170,22 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         partyOrSection: 'Store Audit',
         unitRate: target.unitValue,
         totalValue: Math.abs(delta) * target.unitValue,
-        user: currentUser,
+        user: authSession?.username || currentUser,
         remarks: remarks || 'Manual stock adjustment',
       };
       return {
         ...prev,
         inventory: updated,
         stockMovements: [movement, ...prev.stockMovements],
-        auditLogs: pushAudit(prev, 'Inventory', 'Stock Adjusted', `${target.code} (${delta >= 0 ? '+' : ''}${delta}) — ${remarks || 'Manual adjustment'}`),
+        auditLogs: pushAudit(
+          prev,
+          'Inventory',
+          'Stock Adjusted',
+          `${target.code} (${delta >= 0 ? '+' : ''}${delta}) — ${remarks || 'Manual adjustment'}`
+        ),
       };
     });
-    showToast('Stock quantity adjusted and logged.');
+    showToast('Stock quantity adjusted and saved.');
   };
 
   const addStockMovement: LabSuiteContextValue['addStockMovement'] = (payload) => {
@@ -349,7 +1204,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         id: `sm-${Date.now()}`,
         refNo,
         date: todayFormatted(),
-        user: currentUser,
+        user: authSession?.username || currentUser,
       };
       const updatedInv = prev.inventory.map((item) => {
         if (item.code !== payload.itemCode) return item;
@@ -377,7 +1232,96 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         auditLogs: pushAudit(prev, 'Inventory', payload.type, `${refNo}: ${payload.itemCode} (${payload.qty})`),
       };
     });
-    showToast(`${payload.type} recorded successfully.`);
+    showToast(`${payload.type} saved successfully.`);
+  };
+
+  const updateStockMovement: LabSuiteContextValue['updateStockMovement'] = (movementId, updates) => {
+    setState((prev) => {
+      const old = prev.stockMovements.find((m) => m.id === movementId);
+      if (!old) return prev;
+      const next: StockMovement = {
+        ...old,
+        ...updates,
+        id: old.id,
+        refNo: old.refNo,
+        user: old.user,
+      };
+      // Reverse old stock impact
+      let inv = prev.inventory.map((item) => {
+        if (item.code !== old.itemCode) return item;
+        if (old.type === 'Purchase Entry') {
+          return { ...item, purchased: Math.max(0, item.purchased - old.qty), current: Math.max(0, item.current - old.qty) };
+        }
+        if (old.type === 'Issue / Sales') {
+          return { ...item, issued: Math.max(0, item.issued - old.qty), current: item.current + old.qty };
+        }
+        if (old.type === 'Purchase Return') {
+          return { ...item, returned: Math.max(0, item.returned - old.qty), current: item.current + old.qty };
+        }
+        if (old.type === 'Issue Return') {
+          return { ...item, returned: Math.max(0, item.returned - old.qty), current: Math.max(0, item.current - old.qty) };
+        }
+        if (old.type === 'Opening Stock') {
+          return { ...item, opening: Math.max(0, item.opening - old.qty), current: Math.max(0, item.current - old.qty) };
+        }
+        return { ...item, adjusted: item.adjusted - old.qty, current: Math.max(0, item.current - old.qty) };
+      });
+      // Apply new stock impact
+      inv = inv.map((item) => {
+        if (item.code !== next.itemCode) return item;
+        if (next.type === 'Purchase Entry') {
+          return { ...item, purchased: item.purchased + next.qty, current: item.current + next.qty };
+        }
+        if (next.type === 'Issue / Sales') {
+          return { ...item, issued: item.issued + next.qty, current: Math.max(0, item.current - next.qty) };
+        }
+        if (next.type === 'Purchase Return') {
+          return { ...item, returned: item.returned + next.qty, current: Math.max(0, item.current - next.qty) };
+        }
+        if (next.type === 'Issue Return') {
+          return { ...item, returned: item.returned + next.qty, current: item.current + next.qty };
+        }
+        if (next.type === 'Opening Stock') {
+          return { ...item, opening: item.opening + next.qty, current: item.current + next.qty };
+        }
+        return { ...item, adjusted: item.adjusted + next.qty, current: Math.max(0, item.current + next.qty) };
+      });
+
+      return {
+        ...prev,
+        inventory: inv,
+        stockMovements: prev.stockMovements.map((m) => (m.id === movementId ? next : m)),
+        auditLogs: pushAudit(prev, 'Inventory', `Updated ${next.type}`, `${next.refNo}: ${next.itemCode} (Qty ${next.qty})`),
+      };
+    });
+    showToast('Stock movement updated successfully.');
+  };
+
+  const deleteStockMovement = (movementId: string) => {
+    setState((prev) => {
+      const target = prev.stockMovements.find((m) => m.id === movementId);
+      if (!target) return prev;
+      const updatedInv = prev.inventory.map((item) => {
+        if (item.code !== target.itemCode) return item;
+        if (target.type === 'Purchase Entry') {
+          return { ...item, purchased: Math.max(0, item.purchased - target.qty), current: Math.max(0, item.current - target.qty) };
+        }
+        if (target.type === 'Issue / Sales') {
+          return { ...item, issued: Math.max(0, item.issued - target.qty), current: item.current + target.qty };
+        }
+        if (target.type === 'Opening Stock') {
+          return { ...item, opening: Math.max(0, item.opening - target.qty), current: Math.max(0, item.current - target.qty) };
+        }
+        return { ...item, adjusted: item.adjusted - target.qty, current: Math.max(0, item.current - target.qty) };
+      });
+      return {
+        ...prev,
+        inventory: updatedInv,
+        stockMovements: prev.stockMovements.filter((m) => m.id !== movementId),
+        auditLogs: pushAudit(prev, 'Inventory', 'Deleted Stock Movement', `${target.refNo} (${target.itemCode})`),
+      };
+    });
+    showToast('Stock movement entry deleted.', 'info');
   };
 
   const addPurchaseOrder: LabSuiteContextValue['addPurchaseOrder'] = (payload) => {
@@ -397,7 +1341,31 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         auditLogs: pushAudit(prev, 'Inventory', 'Purchase Order Created', `${poNo} to ${po.supplier} (${po.itemName} x ${po.qty})`),
       };
     });
-    showToast('Purchase Order raised successfully.');
+    showToast('Purchase Order saved successfully.');
+  };
+
+  const updatePurchaseOrder: LabSuiteContextValue['updatePurchaseOrder'] = (poId, updates) => {
+    setState((prev) => {
+      const old = prev.purchaseOrders.find((p) => p.id === poId);
+      if (!old) return prev;
+      const next: PurchaseOrder = {
+        ...old,
+        ...updates,
+        id: old.id,
+        poNo: old.poNo,
+      };
+      return {
+        ...prev,
+        purchaseOrders: prev.purchaseOrders.map((p) => (p.id === poId ? next : p)),
+        auditLogs: pushAudit(
+          prev,
+          'Inventory',
+          'Purchase Order Updated',
+          `${next.poNo} — ${next.supplier} (${next.itemName} x ${next.qty})`
+        ),
+      };
+    });
+    showToast('Purchase Order updated and saved.');
   };
 
   const receivePurchaseOrder = (poId: string) => {
@@ -420,7 +1388,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         partyOrSection: po.supplier,
         unitRate: po.unitRate,
         totalValue: po.totalAmount,
-        user: currentUser,
+        user: authSession?.username || currentUser,
         remarks: `Received against ${po.poNo}`,
       };
       const payable: AccountEntry = {
@@ -432,7 +1400,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         total: po.totalAmount,
         paid: 0,
         balanceDue: po.totalAmount,
-        dueDate: '27 Jan 2027',
+        dueDate: 'Next 30 days',
         status: 'Pending',
         notes: `Supplier GRN from ${po.poNo}`,
       };
@@ -446,6 +1414,19 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
     });
     showToast('Purchase Order received into stock and payable ledger.');
+  };
+
+  const deletePurchaseOrder = (poId: string) => {
+    setState((prev) => {
+      const target = prev.purchaseOrders.find((p) => p.id === poId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        purchaseOrders: prev.purchaseOrders.filter((p) => p.id !== poId),
+        auditLogs: pushAudit(prev, 'Inventory', 'Deleted Purchase Order', `${target.poNo} (${target.itemName})`),
+      };
+    });
+    showToast('Purchase Order deleted.', 'info');
   };
 
   const recordAccountPayment = (accountId: string, amount: number, paymentMode: string, reference: string) => {
@@ -475,17 +1456,35 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         amount: clamped,
         reference: reference || `REF-${Math.floor(100000 + Math.random() * 899999)}`,
         narration: `Settlement against ${target.docNo}`,
-        createdBy: currentUser,
+        createdBy: authSession?.username || currentUser,
       };
       return {
         ...prev,
         accounts: updatedAccounts,
         vouchers: [voucher, ...prev.vouchers],
         billSeries: { ...prev.billSeries, voucherNextNo: prev.billSeries.voucherNextNo + 1 },
-        auditLogs: pushAudit(prev, 'Accounts', `${voucher.voucherType} Posted`, `${voucherNo} for ${target.partyName} (₹${clamped.toLocaleString('en-IN')})`),
+        auditLogs: pushAudit(
+          prev,
+          'Accounts',
+          `${voucher.voucherType} Posted`,
+          `${voucherNo} for ${target.partyName} (₹${clamped.toLocaleString('en-IN')})`
+        ),
       };
     });
-    showToast('Settlement posted and voucher generated.');
+    showToast('Settlement saved and voucher generated.');
+  };
+
+  const deleteAccount = (accountId: string) => {
+    setState((prev) => {
+      const target = prev.accounts.find((a) => a.id === accountId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        accounts: prev.accounts.filter((a) => a.id !== accountId),
+        auditLogs: pushAudit(prev, 'Accounts', 'Deleted Account Entry', `${target.docNo} (${target.partyName})`),
+      };
+    });
+    showToast('Account entry deleted.', 'info');
   };
 
   const addVoucher: LabSuiteContextValue['addVoucher'] = (payload) => {
@@ -496,7 +1495,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         id: `v-${Date.now()}`,
         voucherNo,
         date: todayFormatted(),
-        createdBy: currentUser,
+        createdBy: authSession?.username || currentUser,
       };
       return {
         ...prev,
@@ -505,7 +1504,20 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         auditLogs: pushAudit(prev, 'Accounts', 'Voucher Entry', `${voucherNo} (${payload.voucherType}) — ${payload.partyName}`),
       };
     });
-    showToast('Voucher entry posted.');
+    showToast('Voucher entry saved.');
+  };
+
+  const deleteVoucher = (voucherId: string) => {
+    setState((prev) => {
+      const target = prev.vouchers.find((v) => v.id === voucherId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        vouchers: prev.vouchers.filter((v) => v.id !== voucherId),
+        auditLogs: pushAudit(prev, 'Accounts', 'Deleted Voucher', `${target.voucherNo} (${target.partyName})`),
+      };
+    });
+    showToast('Voucher deleted.', 'info');
   };
 
   const saveTest: LabSuiteContextValue['saveTest'] = (test) => {
@@ -515,17 +1527,33 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } as LabTestMaster;
     setState((prev) => {
       const exists = prev.tests.some((t) => t.id === saved.id);
-      const tests = exists
-        ? prev.tests.map((t) => (t.id === saved.id ? saved : t))
-        : [saved, ...prev.tests];
+      const tests = exists ? prev.tests.map((t) => (t.id === saved.id ? saved : t)) : [saved, ...prev.tests];
       return {
         ...prev,
         tests,
-        auditLogs: pushAudit(prev, 'Masters', exists ? 'Updated Test Master' : 'Added Test Master', `${saved.code} — ${saved.name}`),
+        auditLogs: pushAudit(
+          prev,
+          'Masters',
+          exists ? 'Updated Test Master' : 'Added Test Master',
+          `${saved.code} — ${saved.name}`
+        ),
       };
     });
     showToast(`Test ${saved.code} saved to catalog & report templates.`);
     return saved;
+  };
+
+  const deleteTest = (testId: string) => {
+    setState((prev) => {
+      const target = prev.tests.find((t) => t.id === testId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        tests: prev.tests.filter((t) => t.id !== testId),
+        auditLogs: pushAudit(prev, 'Masters', 'Deleted Test', `${target.code} — ${target.name}`),
+      };
+    });
+    showToast('Lab test deleted.', 'info');
   };
 
   const saveDoctor: LabSuiteContextValue['saveDoctor'] = (doctor) => {
@@ -543,6 +1571,19 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast(`${doctor.name} saved.`);
   };
 
+  const deleteDoctor = (doctorId: string) => {
+    setState((prev) => {
+      const target = prev.doctors.find((d) => d.id === doctorId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        doctors: prev.doctors.filter((d) => d.id !== doctorId),
+        auditLogs: pushAudit(prev, 'Masters', 'Deleted Doctor', target.name),
+      };
+    });
+    showToast('Doctor deleted.', 'info');
+  };
+
   const saveSupplier: LabSuiteContextValue['saveSupplier'] = (supplier) => {
     setState((prev) => {
       const exists = Boolean(supplier.id && prev.suppliers.some((s) => s.id === supplier.id));
@@ -556,6 +1597,19 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
     });
     showToast(`${supplier.name} saved.`);
+  };
+
+  const deleteSupplier = (supplierId: string) => {
+    setState((prev) => {
+      const target = prev.suppliers.find((s) => s.id === supplierId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        suppliers: prev.suppliers.filter((s) => s.id !== supplierId),
+        auditLogs: pushAudit(prev, 'Masters', 'Deleted Supplier', target.name),
+      };
+    });
+    showToast('Supplier deleted.', 'info');
   };
 
   const saveDepartment: LabSuiteContextValue['saveDepartment'] = (dept) => {
@@ -573,6 +1627,19 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast(`Department ${dept.name} saved.`);
   };
 
+  const deleteDepartment = (deptId: string) => {
+    setState((prev) => {
+      const target = prev.departments.find((d) => d.id === deptId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        departments: prev.departments.filter((d) => d.id !== deptId),
+        auditLogs: pushAudit(prev, 'Masters', 'Deleted Department', target.name),
+      };
+    });
+    showToast('Department deleted.', 'info');
+  };
+
   const saveInventoryItem: LabSuiteContextValue['saveInventoryItem'] = (item) => {
     setState((prev) => {
       const exists = Boolean(item.id && prev.inventory.some((i) => i.id === item.id));
@@ -582,10 +1649,28 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return {
         ...prev,
         inventory,
-        auditLogs: pushAudit(prev, 'Masters', exists ? 'Updated Reagent Item' : 'Added Reagent Item', `${item.code} — ${item.name}`),
+        auditLogs: pushAudit(
+          prev,
+          'Masters',
+          exists ? 'Updated Reagent Item' : 'Added Reagent Item',
+          `${item.code} — ${item.name}`
+        ),
       };
     });
-    showToast(`Item ${item.code} saved.`);
+    showToast(`Reagent ${item.code} saved.`);
+  };
+
+  const deleteInventoryItem = (itemId: string) => {
+    setState((prev) => {
+      const target = prev.inventory.find((i) => i.id === itemId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        inventory: prev.inventory.filter((i) => i.id !== itemId),
+        auditLogs: pushAudit(prev, 'Masters', 'Deleted Reagent', `${target.code} — ${target.name}`),
+      };
+    });
+    showToast('Reagent removed from master catalog.', 'info');
   };
 
   const addStaffUser: LabSuiteContextValue['addStaffUser'] = (user) => {
@@ -594,7 +1679,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       staffUsers: [{ ...user, id: `u-${Date.now()}`, lastActive: 'Just added' }, ...prev.staffUsers],
       auditLogs: pushAudit(prev, 'Admin', 'Added Staff User', `${user.username} (${user.role})`),
     }));
-    showToast(`Staff account ${user.username} created.`);
+    showToast(`Staff account ${user.username} saved.`);
   };
 
   const toggleStaffActive = (userId: string) => {
@@ -606,8 +1691,20 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast('User account status updated.');
   };
 
+  const deleteStaffUser = (userId: string) => {
+    setState((prev) => {
+      const target = prev.staffUsers.find((u) => u.id === userId);
+      return {
+        ...prev,
+        staffUsers: prev.staffUsers.filter((u) => u.id !== userId),
+        auditLogs: pushAudit(prev, 'Admin', 'Deleted Staff User', target ? target.username : userId),
+      };
+    });
+    showToast('Staff user deleted.', 'info');
+  };
+
   const toggleRolePermission = (role: UserRole, key: keyof Omit<RolePermission, 'role'>) => {
-    if (role === 'Super Admin' && key === 'admin') return;
+    if ((role === 'Super Admin' || role === 'Developer') && key === 'admin') return;
     setState((prev) => ({
       ...prev,
       rolePermissions: prev.rolePermissions.map((rp) => (rp.role === role ? { ...rp, [key]: !rp[key] } : rp)),
@@ -621,7 +1718,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       hospitalProfile,
       auditLogs: pushAudit(prev, 'Admin', 'Updated Hospital Profile', `${hospitalProfile.name} · GSTIN ${hospitalProfile.gstin}`),
     }));
-    showToast('Hospital profile & GSTIN updated.');
+    showToast('Hospital profile & GSTIN saved.');
   };
 
   const updateBillSeries = (billSeries: BillSeriesConfig) => {
@@ -660,8 +1757,22 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast(
       report.status === 'Verified'
         ? `Report ${report.reportNo} verified and ready to print.`
-        : `Report ${report.reportNo} saved as draft.`
+        : `Report ${report.reportNo} saved.`
     );
+  };
+
+  const deleteLabReport = (reportId: string) => {
+    setState((prev) => {
+      const target = prev.labReports.find((r) => r.id === reportId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        labReports: prev.labReports.filter((r) => r.id !== reportId),
+        auditLogs: pushAudit(prev, 'Lab Reports', 'Deleted Lab Report', `${target.reportNo} (${target.patientName})`),
+      };
+    });
+    setSelectedReportId((prev) => (prev === reportId ? '' : prev));
+    showToast('Lab report deleted.', 'info');
   };
 
   const createReportFromBill = (billId: string): LabReport | null => {
@@ -745,7 +1856,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       billNo: `DRAFT-${numSuffix}`,
       sampleId: `SMP-${numSuffix}`,
       uhid: payload.uhid?.trim() || `UHID-${Math.floor(10500 + Math.random() * 400)}`,
-      patientName: payload.patientName.trim() || 'Sample Patient (Template Preview)',
+      patientName: payload.patientName.trim() || 'Patient Report',
       age: payload.age || 35,
       sex: payload.sex,
       phone: payload.phone?.trim() || '—',
@@ -787,7 +1898,9 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const alerts: QCAlertItem[] = [];
     const { overdueThresholdDays, criticalThresholdDays } = state.qcSettings;
 
-    // 1. Overdue analyzers / departments
+    // Only flag overdue once at least one QC entry exists, or keep baseline reminders gentle.
+    if (state.qcEntries.length === 0) return alerts;
+
     state.departments
       .filter((d) => d.active)
       .forEach((dept) => {
@@ -799,11 +1912,11 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           alerts.push({
             id: `alert-missing-${dept.id}`,
             type: 'overdue',
-            severity: 'critical',
+            severity: 'warning',
             department: dept.name,
             analyzer: dept.analyzer,
             title: `No QC Recorded — ${dept.name}`,
-            message: `${dept.analyzer} has no IQC entry on record. Perform baseline control run immediately.`,
+            message: `${dept.analyzer} has no IQC entry on record. Perform baseline control run.`,
             lastDate: 'Never',
             daysElapsed: 99,
           });
@@ -831,7 +1944,6 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
       });
 
-    // 2. Uncorrected Warning / Out of Control runs
     state.qcEntries
       .filter((e) => e.status !== 'In Control' && !e.correction?.verified)
       .forEach((e) => {
@@ -940,7 +2052,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       qcEntries: prev.qcEntries.filter((e) => e.id !== qcId),
       auditLogs: pushAudit(prev, 'QC Entry', 'Deleted QC Run', `Removed QC record ${qcId}`),
     }));
-    showToast('QC entry removed.', 'info');
+    showToast('QC entry deleted.', 'info');
   };
 
   const updateQCSettings = (settings: QCSettings) => {
@@ -954,7 +2066,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         `Overdue: >${settings.overdueThresholdDays}d, Critical: >=${settings.criticalThresholdDays}d`
       ),
     }));
-    showToast('QC overdue notification threshold updated.');
+    showToast('QC overdue notification threshold saved.');
   };
 
   const setSheetsSpreadsheetId = (id: string) => {
@@ -964,14 +2076,57 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
   };
 
+  const clearTransactionData = () => {
+    setState((prev) => ({
+      ...prev,
+      bills: [],
+      labReports: [],
+      purchaseOrders: [],
+      stockMovements: [],
+      accounts: [],
+      vouchers: [],
+      qcEntries: [],
+      auditLogs: [],
+      inventory: zeroInventoryQuantities(prev.inventory),
+      billSeries: initialBillSeries,
+    }));
+    setSelectedBillId('');
+    setSelectedReportId('');
+    showToast('Patient data and reagent purchase history cleared. All masters and templates kept.', 'info');
+  };
+
   const resetAllData = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    const fresh = loadInitialState();
-    setState(fresh);
-    setSelectedBillId(fresh.bills[0]?.id ?? 'bill-1');
-    setSelectedReportId(fresh.labReports[0]?.id ?? 'rpt-1');
+    const enrichedTests = initialTests.map(attachDefaultIndianTemplate);
+    const demoState: PersistedState = {
+      cleanDataVersion: CLEAN_DATA_VERSION,
+      bills: initialBills,
+      inventory: initialInventory.map((i) => ({ ...i })),
+      purchaseOrders: initialPurchaseOrders,
+      stockMovements: initialStockMovements,
+      accounts: initialAccounts,
+      vouchers: initialVouchers,
+      tests: enrichedTests,
+      labReports: createInitialLabReports(enrichedTests),
+      qcEntries: createInitialQCEntries(),
+      qcSettings: initialQCSettings,
+      sheetsSpreadsheetId: state.sheetsSpreadsheetId,
+      doctors: initialDoctors,
+      suppliers: initialSuppliers,
+      departments: initialDepartments,
+      staffUsers: initialStaffUsers,
+      rolePermissions: ensureDeveloperPermission(initialRolePermissions),
+      hospitalProfile: initialHospitalProfile,
+      billSeries: initialBillSeries,
+      auditLogs: initialAuditLogs,
+      localAccounts: state.localAccounts,
+      subscriptionSettings: state.subscriptionSettings,
+      subscriptionNotifications: state.subscriptionNotifications,
+    };
+    setState(demoState);
+    setSelectedBillId(demoState.bills[0]?.id ?? '');
+    setSelectedReportId(demoState.labReports[0]?.id ?? '');
     setActiveRoute('dashboard');
-    showToast('Sample hospital data restored.', 'info');
+    showToast('Sample hospital data loaded for testing.', 'info');
   };
 
   return (
@@ -981,9 +2136,30 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         activeRoute,
         activeTabHint,
         selectedBillId,
+        editingBillId,
         selectedReportId,
         currentUser,
         setCurrentUser,
+        authSession,
+        signInSession,
+        signOutSession,
+        isDeveloperMode,
+        isDeveloperStrict,
+        setDeveloperPreview,
+        addLocalAccount,
+        updateLocalAccount,
+        deleteLocalAccount,
+        markLocalAccountsSynced,
+        syncFromSheetProfiles,
+        updateSubscriptionSettings,
+        toggleUserLock,
+        enforceAutoLockNow,
+        syncIcmrDefaultTests,
+        updateUserSubscription,
+        sendSubscriptionNotification,
+        sendAllExpiringNotifications,
+        acknowledgeSubscriptionNotification,
+        deleteSubscriptionNotification,
         overdueQCAlerts,
         qcPrefill,
         clearQcPrefill: () => setQcPrefill(null),
@@ -999,27 +2175,45 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         openReceipt,
         openLabReport,
         saveLabReport,
+        deleteLabReport,
         createReportFromBill,
         createReportForTests,
         showToast,
         clearToast: () => setToast(null),
         addBill,
+        updateBill,
+        openEditBill,
+        clearEditingBill,
+        deleteBill,
         adjustStock,
         addStockMovement,
+        updateStockMovement,
+        deleteStockMovement,
         addPurchaseOrder,
+        updatePurchaseOrder,
         receivePurchaseOrder,
+        deletePurchaseOrder,
         recordAccountPayment,
+        deleteAccount,
         addVoucher,
+        deleteVoucher,
         saveTest,
+        deleteTest,
         saveDoctor,
+        deleteDoctor,
         saveSupplier,
+        deleteSupplier,
         saveDepartment,
+        deleteDepartment,
         saveInventoryItem,
+        deleteInventoryItem,
         addStaffUser,
         toggleStaffActive,
+        deleteStaffUser,
         toggleRolePermission,
         updateHospitalProfile,
         updateBillSeries,
+        clearTransactionData,
         resetAllData,
       }}
     >

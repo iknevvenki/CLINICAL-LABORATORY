@@ -62,7 +62,8 @@ export const ROUTE_META: Record<RouteId, { title: string; section: string }> = {
 };
 
 export function useNavSections(): NavSection[] {
-  const { overdueQCAlerts } = useLabSuite();
+  const { overdueQCAlerts, localAccounts } = useLabSuite();
+  const pendingUsersCount = localAccounts.filter((a) => a.status === 'Pending').length;
   return [
     {
       title: 'Workspace',
@@ -214,11 +215,12 @@ export function useNavSections(): NavSection[] {
         },
         {
           id: 'user-profiles',
-          label: 'User Profiles',
+          label: 'User Access & Sheets',
           route: 'user-profiles',
           icon: <Users className="w-[18px] h-[18px]" />,
           section: 'Configuration',
-          description: 'Multi-user logins (Google Sheets)',
+          description: 'Developer approvals & Google Sheets',
+          badgeCount: pendingUsersCount,
         },
         {
           id: 'admin',
@@ -250,7 +252,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenSupport,
   onOpenLogout,
 }) => {
-  const { activeRoute, activeTabHint, currentUser, navigate } = useLabSuite();
+  const { activeRoute, activeTabHint, currentUser, authSession, navigate } = useLabSuite();
   const sections = useNavSections();
 
   const isItemActive = (item: NavEntry) => {
@@ -403,7 +405,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {!isCollapsed && (
               <div className="min-w-0 text-left flex-1">
                 <p className="text-[12px] font-semibold text-slate-800 truncate">{currentUser}</p>
-                <p className="text-[11px] text-slate-400 truncate">Manage profiles</p>
+                <p className="text-[11px] text-slate-400 truncate">{authSession?.role ?? 'Staff'}</p>
               </div>
             )}
           </button>
@@ -429,13 +431,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onCloseMobile();
                 onOpenLogout();
               }}
-              title="Lock Session"
+              title="Sign out"
               className={`inline-flex items-center justify-center gap-1.5 rounded-lg text-[12px] font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer ${
                 isCollapsed ? 'w-9 h-9' : 'flex-1 py-1.5 px-2'
               }`}
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
-              {!isCollapsed && <span className="whitespace-nowrap">Lock</span>}
+              {!isCollapsed && <span className="whitespace-nowrap">Sign out</span>}
             </button>
           </div>
         </div>

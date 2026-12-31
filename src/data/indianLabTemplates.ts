@@ -5,6 +5,7 @@ import type {
   LabTestParameter,
   ResultFlag,
 } from '../types/lab';
+import { ICMR_EXTRA_TEMPLATES } from './icmrExtraTests';
 
 export interface IndianTestTemplate {
   specimenContainer: string;
@@ -179,6 +180,7 @@ export const INDIAN_LAB_TEMPLATES: Record<string, IndianTestTemplate> = {
       { id: 'ddim-val', name: 'D-Dimer (Quantitative FEU)', unit: 'ng/mL FEU', refRangeMale: '< 500', refRangeFemale: '< 500', lowNormal: 0, highNormal: 500, method: 'Latex Immunoturbidimetry' },
     ],
   },
+  ...ICMR_EXTRA_TEMPLATES,
 };
 
 export function attachDefaultIndianTemplate(test: LabTestMaster): LabTestMaster {

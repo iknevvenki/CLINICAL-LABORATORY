@@ -3,9 +3,11 @@ import {
   AlertCircle,
   CalendarClock,
   Clock,
+  Edit3,
   FileText,
   Package,
   Printer,
+  Trash2,
   Truck,
   Wallet,
   CreditCard,
@@ -13,81 +15,58 @@ import {
 import { useLabSuite } from '../context/LabSuiteContext';
 import { cashflow30DaySeries } from '../data/seedData';
 import { computeStockStatus, daysUntilExpiry, formatINR } from '../utils/format';
-import { KpiCard, StatusLabel, VisitBadge } from '../components/ui/CommonUI';
+import { EmptyState, KpiCard, StatusLabel, VisitBadge } from '../components/ui/CommonUI';
 
 type RangeKey = 'today' | 'week' | 'month';
 
 export const DashboardPage: React.FC = () => {
-  const { bills, inventory, accounts, purchaseOrders, navigate, openReceipt, createReportFromBill } = useLabSuite();
+  const { bills, inventory, accounts, purchaseOrders, navigate, openReceipt, openEditBill, createReportFromBill, deleteBill } = useLabSuite();
   const [range, setRange] = useState<RangeKey>('today');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const metrics = useMemo(() => {
     const paidBills = bills.filter((b) => b.status === 'Paid');
-    const extraToday = Math.max(
-      0,
-      paidBills.reduce((s, b) => s + b.paidAmount, 0) - 11050
-    );
+    const paidTotal = paidBills.reduce((s, b) => s + b.paidAmount, 0);
     const pendingTotal = accounts
       .filter((a) => a.accountType !== 'Payable')
       .reduce((s, a) => s + a.balanceDue, 0);
     const pendingCount = accounts.filter((a) => a.accountType !== 'Payable' && a.balanceDue > 0).length;
 
-    const lowStockItems = inventory.filter((i) => computeStockStatus(i) === 'Low Stock' || computeStockStatus(i) === 'Out of Stock');
-    const expiringItems = inventory.filter((i) => daysUntilExpiry(i.expiryDate) <= 30);
+    const lowStockItems = inventory.filter(
+      (i) => i.current > 0 && (computeStockStatus(i) === 'Low Stock' || computeStockStatus(i) === 'Out of Stock')
+    );
+    const expiringItems = inventory.filter((i) => i.current > 0 && daysUntilExpiry(i.expiryDate) <= 30);
 
-    const poMonthTotal = purchaseOrders.reduce((s, p) => s + p.totalAmount, 0) + 304880;
+    const poTotal = purchaseOrders.reduce((s, p) => s + p.totalAmount, 0);
 
-    if (range === 'week') {
-      return {
-        collections: formatINR(984250 + extraToday, 0),
-        collectionsBadge: '+11.8%',
-        collectionsSub: '542 bills settled this week (Cash, UPI & Card)',
-        pending: formatINR(pendingTotal, 0),
-        pendingBadge: `${pendingCount} dues`,
-        pendingSub: 'IPD credit & corporate TPA dues',
-        lowStockCount: `${lowStockItems.length + expiringItems.length} Items`,
-        lowStockBadge: `${expiringItems.length} Expiring`,
-        poValue: formatINR(poMonthTotal * 0.42, 0),
-        poBadge: `${purchaseOrders.length + 2} POs`,
-        poSub: 'Week 4 Dec 2026 supplier GRNs',
-      };
-    }
-    if (range === 'month') {
-      return {
-        collections: formatINR(3864500 + extraToday, 0),
-        collectionsBadge: '+16.5%',
-        collectionsSub: '2,184 bills settled in Dec 2026',
-        pending: formatINR(pendingTotal, 0),
-        pendingBadge: `${pendingCount} dues`,
-        pendingSub: 'Active receivables & IP credit',
-        lowStockCount: `${lowStockItems.length + expiringItems.length} Items`,
-        lowStockBadge: `${expiringItems.length} Expiring`,
-        poValue: formatINR(poMonthTotal, 0),
-        poBadge: `${purchaseOrders.length + 10} POs`,
-        poSub: 'Dec 2026 supplier GRNs',
-      };
-    }
+    const labelMap: Record<RangeKey, string> = {
+      today: 'Today',
+      week: 'This week',
+      month: 'This month',
+    };
+
     return {
-      collections: formatINR(164850 + extraToday, 0),
-      collectionsBadge: '+14.2%',
-      collectionsSub: `${92 + Math.max(0, bills.length - 7)} bills settled (Cash, UPI & Card)`,
+      collections: formatINR(paidTotal, 0),
+      collectionsBadge: paidBills.length > 0 ? `${paidBills.length} Paid` : 'No bills',
+      collectionsSub: `${bills.length} bill${bills.length === 1 ? '' : 's'} recorded · ${labelMap[range]}`,
       pending: formatINR(pendingTotal, 0),
-      pendingBadge: `${pendingCount} bills`,
-      pendingSub: 'IPD credit & corporate TPA dues',
+      pendingBadge: `${pendingCount} due${pendingCount === 1 ? '' : 's'}`,
+      pendingSub: pendingCount > 0 ? 'IPD credit & corporate TPA dues' : 'All accounts cleared',
       lowStockCount: `${lowStockItems.length + expiringItems.length} Items`,
-      lowStockBadge: `${Math.max(1, expiringItems.length)} Critical`,
-      poValue: formatINR(poMonthTotal, 0),
-      poBadge: `${purchaseOrders.length + 10} POs`,
-      poSub: 'Dec 2026 supplier GRNs',
+      lowStockBadge: expiringItems.length > 0 ? `${expiringItems.length} Expiring` : 'OK',
+      poValue: formatINR(poTotal, 0),
+      poBadge: `${purchaseOrders.length} PO${purchaseOrders.length === 1 ? '' : 's'}`,
+      poSub: purchaseOrders.length > 0 ? 'Active reagent purchase orders' : 'No purchases recorded yet',
     };
   }, [bills, inventory, accounts, purchaseOrders, range]);
 
-  const expiringLots = inventory.filter((i) => daysUntilExpiry(i.expiryDate) <= 30);
-  const lowStockList = inventory.filter((i) => i.current <= i.reorderLevel);
+  const expiringLots = inventory.filter((i) => i.current > 0 && daysUntilExpiry(i.expiryDate) <= 30);
+  const lowStockList = inventory.filter((i) => i.current > 0 && i.current <= i.reorderLevel);
   const pendingIpCredit = accounts
     .filter((a) => a.accountType === 'IP Credit')
     .reduce((s, a) => s + a.balanceDue, 0);
+  const activeAlertCount =
+    (expiringLots.length > 0 ? 1 : 0) + (lowStockList.length > 0 ? 1 : 0) + (pendingIpCredit > 0 ? 1 : 0);
 
   // Chart calculations
   const chartW = 760;
@@ -360,7 +339,10 @@ export const DashboardPage: React.FC = () => {
               <h2 className="text-[16px] font-semibold text-[#1E293B]">Quick Alerts</h2>
               <p className="text-[13px] text-[#627188]">Expiry, par-level & IP credit actions</p>
             </div>
-            <StatusLabel status="3 Active" variant="error" />
+            <StatusLabel
+              status={activeAlertCount > 0 ? `${activeAlertCount} Active` : 'All Clear'}
+              variant={activeAlertCount > 0 ? 'error' : 'success'}
+            />
           </header>
 
           <div className="divide-y divide-[#E2E8F0] flex-1">
@@ -466,53 +448,84 @@ export const DashboardPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
-              {bills.slice(0, 6).map((bill) => (
-                <tr key={bill.id} className="hover:bg-[#F8FAFC] transition-colors">
-                  <td className="py-3 px-4 font-mono text-[12px] font-medium text-[#0C4A6E] whitespace-nowrap tabular-nums">
-                    {bill.billNo}
-                  </td>
-                  <td className="py-3 px-4 text-[14px] font-semibold text-[#1E293B] whitespace-nowrap">
-                    {bill.patientName}
-                  </td>
-                  <td className="py-3 px-4 whitespace-nowrap">
-                    <VisitBadge type={bill.visitType} />
-                  </td>
-                  <td className="py-3 px-4 text-[13px] text-[#475569] whitespace-nowrap">
-                    {bill.referredDoctor} ({bill.referredDept})
-                  </td>
-                  <td className="py-3 px-4 text-[14px] font-semibold text-[#1E293B] text-right tabular-nums whitespace-nowrap">
-                    {formatINR(bill.netAmount)}
-                  </td>
-                  <td className="py-3 px-4 text-[13px] text-[#475569] whitespace-nowrap">
-                    {bill.paymentMode}
-                  </td>
-                  <td className="py-3 px-4 whitespace-nowrap">
-                    <StatusLabel status={bill.status} />
-                  </td>
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        aria-label={`Open lab report for bill ${bill.billNo}`}
-                        title="Open / Generate Lab Report"
-                        onClick={() => createReportFromBill(bill.id)}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#0F766E] hover:bg-[#CCFBF1]/70 transition-colors cursor-pointer"
-                      >
-                        <FileText className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Print bill ${bill.billNo}`}
-                        title="Print Receipt"
-                        onClick={() => openReceipt(bill.id)}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0C4A6E] transition-colors cursor-pointer"
-                      >
-                        <Printer className="w-4 h-4" />
-                      </button>
-                    </div>
+              {bills.length === 0 ? (
+                <tr>
+                  <td colSpan={8}>
+                    <EmptyState
+                      title="No patient bills yet"
+                      description="Patient data is empty and ready for live entries. Create your first lab bill to get started."
+                      actionLabel="+ New Lab Bill"
+                      onAction={() => navigate('new-bill')}
+                    />
                   </td>
                 </tr>
-              ))}
+              ) : (
+                bills.slice(0, 6).map((bill) => (
+                  <tr key={bill.id} className="hover:bg-[#F8FAFC] transition-colors">
+                    <td className="py-3 px-4 font-mono text-[12px] font-medium text-[#0C4A6E] whitespace-nowrap tabular-nums">
+                      {bill.billNo}
+                    </td>
+                    <td className="py-3 px-4 text-[14px] font-semibold text-[#1E293B] whitespace-nowrap">
+                      {bill.patientName}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <VisitBadge type={bill.visitType} />
+                    </td>
+                    <td className="py-3 px-4 text-[13px] text-[#475569] whitespace-nowrap">
+                      {bill.referredDoctor} ({bill.referredDept})
+                    </td>
+                    <td className="py-3 px-4 text-[14px] font-semibold text-[#1E293B] text-right tabular-nums whitespace-nowrap">
+                      {formatINR(bill.netAmount)}
+                    </td>
+                    <td className="py-3 px-4 text-[13px] text-[#475569] whitespace-nowrap">
+                      {bill.paymentMode}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <StatusLabel status={bill.status} />
+                    </td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Open lab report for bill ${bill.billNo}`}
+                          title="Open / Generate Lab Report"
+                          onClick={() => createReportFromBill(bill.id)}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#0F766E] hover:bg-[#CCFBF1]/70 transition-colors cursor-pointer"
+                        >
+                          <FileText className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Edit bill ${bill.billNo}`}
+                          title="Edit Bill"
+                          onClick={() => openEditBill(bill.id)}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#0C4A6E] hover:bg-[#E0F2FE] transition-colors cursor-pointer"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Print bill ${bill.billNo}`}
+                          title="Print Receipt"
+                          onClick={() => openReceipt(bill.id)}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0C4A6E] transition-colors cursor-pointer"
+                        >
+                          <Printer className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete bill ${bill.billNo}`}
+                          title="Delete Bill"
+                          onClick={() => deleteBill(bill.id)}
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

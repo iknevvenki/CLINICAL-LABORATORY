@@ -8,15 +8,17 @@ import {
   FileSpreadsheet,
   KeyRound,
   Link2,
+  Lock,
   LogOut,
   Plus,
   RefreshCw,
   ShieldCheck,
   Trash2,
+  Unlock,
   UserPlus,
   Users,
 } from 'lucide-react';
-import { useLabSuite } from '../context/LabSuiteContext';
+import { daysUntilExpiry, useLabSuite } from '../context/LabSuiteContext';
 import {
   clearAccessToken,
   getAccessToken,
@@ -36,6 +38,7 @@ import {
 } from '../lib/sheetsUsersService';
 import type { SheetUserProfile, UserRole } from '../types/lab';
 import { Modal, PageTabs, StatusLabel } from '../components/ui/CommonUI';
+import { SubscriptionNotificationsPanel } from '../components/users/SubscriptionNotificationsPanel';
 
 const TABS = ['User Profiles (Sheet)', 'Add Multiple Users', 'Staff Login'];
 const ROLES: UserRole[] = [
@@ -44,6 +47,7 @@ const ROLES: UserRole[] = [
   'Accountant',
   'Pharmacist / Store',
   'Super Admin',
+  'Developer',
 ];
 
 interface DraftUserRow {
@@ -55,6 +59,7 @@ interface DraftUserRow {
   role: UserRole;
   department: string;
   phone: string;
+  subscriptionEndDate: string;
 }
 
 const emptyDraftRow = (): DraftUserRow => ({
@@ -66,6 +71,7 @@ const emptyDraftRow = (): DraftUserRow => ({
   role: 'Lab Tech',
   department: 'Biochemistry',
   phone: '',
+  subscriptionEndDate: '',
 });
 
 interface PendingConfirm {
@@ -100,8 +106,22 @@ export const UserProfilesPage: React.FC = () => {
     departments,
     currentUser,
     setCurrentUser,
+    authSession,
+    isDeveloperMode,
+    isDeveloperStrict,
+    localAccounts,
+    updateLocalAccount,
+    deleteLocalAccount,
+    markLocalAccountsSynced,
+    syncFromSheetProfiles,
+    subscriptionSettings,
+    toggleUserLock,
+    updateUserSubscription,
+    sendSubscriptionNotification,
     showToast,
   } = useLabSuite();
+
+  const [roleSelections, setRoleSelections] = useState<Record<string, UserRole>>({});
 
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [needsAuth, setNeedsAuth] = useState(true);
@@ -159,6 +179,7 @@ export const UserProfilesPage: React.FC = () => {
         setSheetTabName(meta.firstSheetTitle);
         setSheetTabId(meta.firstSheetId);
         setProfiles(rows);
+        syncFromSheetProfiles(rows);
       } catch (err) {
         if (err instanceof AuthExpiredError) {
           handleAuthExpired();
@@ -169,7 +190,7 @@ export const UserProfilesPage: React.FC = () => {
         setLoadingSheet(false);
       }
     },
-    [handleAuthExpired]
+    [handleAuthExpired, syncFromSheetProfiles]
   );
 
   useEffect(() => {
@@ -311,6 +332,9 @@ export const UserProfilesPage: React.FC = () => {
               status: 'Active',
               createdAt: now,
               lastLogin: '',
+              locked: false,
+              lockReason: '',
+              subscriptionEndDate: row.subscriptionEndDate.trim(),
             });
           }
           await appendUserProfiles(token, sheetsSpreadsheetId, sheetTabName, prepared);
@@ -495,6 +519,8 @@ export const UserProfilesPage: React.FC = () => {
           </p>
         </section>
 
+        <SubscriptionNotificationsPanel />
+
         <section className="max-w-xl mx-auto w-full bg-white border border-[#E2E8F0] rounded-xl p-8 clinical-shadow text-center space-y-5 my-4">
           <div className="w-12 h-12 rounded-xl bg-[#ECFDF5] text-[#047857] flex items-center justify-center mx-auto">
             <FileSpreadsheet className="w-6 h-6" />
@@ -524,6 +550,180 @@ export const UserProfilesPage: React.FC = () => {
             <GoogleSignInButton onClick={handleGoogleSignIn} loading={isSigningIn} />
           </div>
         </section>
+
+        {/* Developer Local Approval Queue (visible before connecting Google Sheet) */}
+        {isDeveloperMode && localAccounts.length > 0 && (
+          <section className="bg-white border border-slate-200/80 rounded-xl shadow-xs overflow-hidden">
+            <div className="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-[16px] font-semibold text-slate-900">Developer Access Control (Local Queue)</h2>
+                <p className="text-[12px] text-slate-500">
+                  Approve, assign roles, or delete registered users. Once you connect Google Sheets above, you can sync them straight into your spreadsheet.
+                </p>
+              </div>
+              <StatusLabel
+                status={`${localAccounts.filter((a) => a.status === 'Pending').length} Pending`}
+                variant={localAccounts.some((a) => a.status === 'Pending') ? 'warning' : 'success'}
+              />
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="bg-slate-50 border-b border-slate-200/80">
+                  <tr>
+                    <th className="py-3 px-4 text-[12px] font-semibold text-slate-600">Name &amp; Email</th>
+                    <th className="py-3 px-4 text-[12px] font-semibold text-slate-600">Department</th>
+                    <th className="py-3 px-4 text-[12px] font-semibold text-slate-600">Assign Role</th>
+                    <th className="py-3 px-4 text-[12px] font-semibold text-slate-600">Subscription End</th>
+                    <th className="py-3 px-4 text-[12px] font-semibold text-slate-600">Status &amp; Lock</th>
+                    <th className="py-3 px-4 text-[12px] font-semibold text-slate-600 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {localAccounts.map((acc) => {
+                    const selectedRole = roleSelections[acc.userId] ?? acc.role;
+                    return (
+                      <tr key={acc.userId} className="hover:bg-slate-50/70">
+                        <td className="py-3 px-4">
+                          <p className="text-[13px] font-semibold text-slate-900">{acc.fullName}</p>
+                          <p className="text-[12px] text-slate-500 font-mono">{acc.email}</p>
+                        </td>
+                        <td className="py-3 px-4 text-[12px] text-slate-600">{acc.department}</td>
+                        <td className="py-3 px-4">
+                          <select
+                            value={selectedRole}
+                            onChange={(e) =>
+                              setRoleSelections((prev) => ({ ...prev, [acc.userId]: e.target.value as UserRole }))
+                            }
+                            className="px-2 py-1 rounded-lg border border-slate-200 text-[12px] bg-white"
+                          >
+                            {ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {r}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="py-3 px-4">
+                          <input
+                            type="date"
+                            value={acc.subscriptionEndDate ?? ''}
+                            onChange={(e) => updateUserSubscription(acc.userId, e.target.value)}
+                            className="px-2 py-1 rounded-lg border border-slate-200 text-[11px] font-mono bg-white"
+                          />
+                          {(() => {
+                            const dl = daysUntilExpiry(acc.subscriptionEndDate);
+                            if (dl === null) return null;
+                            return (
+                              <span
+                                className={`block text-[10px] font-semibold mt-0.5 ${
+                                  dl < 0
+                                    ? 'text-rose-700'
+                                    : dl <= subscriptionSettings.defaultWarningDays
+                                      ? 'text-amber-700'
+                                      : 'text-emerald-700'
+                                }`}
+                              >
+                                {dl < 0 ? `Expired ${Math.abs(dl)}d ago` : dl === 0 ? 'Expires today' : `${dl}d left`}
+                              </span>
+                            );
+                          })()}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex flex-col gap-1 items-start">
+                            <StatusLabel
+                              status={acc.status}
+                              variant={
+                                acc.status === 'Active'
+                                  ? 'success'
+                                  : acc.status === 'Pending'
+                                    ? 'warning'
+                                    : 'error'
+                              }
+                            />
+                            {acc.locked && <StatusLabel status="Locked" variant="error" />}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            {acc.role !== 'Developer' && (
+                              <button
+                                type="button"
+                                disabled={acc.locked && !isDeveloperStrict}
+                                onClick={() => toggleUserLock(acc.userId, !acc.locked)}
+                                title={
+                                  acc.locked
+                                    ? isDeveloperStrict
+                                      ? 'Developer Unlock user account'
+                                      : 'Only Developer can unlock this account'
+                                    : 'Lock user account'
+                                }
+                                className={`p-1.5 rounded-lg border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                  acc.locked
+                                    ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                                    : 'border-rose-200 text-rose-700 hover:bg-rose-50'
+                                }`}
+                              >
+                                {acc.locked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                              </button>
+                            )}
+                            {acc.status !== 'Active' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updateLocalAccount(acc.userId, {
+                                    status: 'Active',
+                                    role: selectedRole,
+                                    approvedBy: authSession?.email || currentUser,
+                                  });
+                                  showToast(`Approved ${acc.fullName} as ${selectedRole}.`);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white text-[11px] font-semibold hover:bg-[#0C4A6E] cursor-pointer"
+                              >
+                                Approve
+                              </button>
+                            )}
+                            {acc.status === 'Active' && acc.role !== 'Developer' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updateLocalAccount(acc.userId, { status: 'Inactive', role: selectedRole });
+                                  showToast(`Disabled ${acc.fullName}.`, 'info');
+                                }}
+                                className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 text-[11px] font-semibold hover:bg-slate-50 cursor-pointer"
+                              >
+                                Revoke
+                              </button>
+                            )}
+                            {acc.status === 'Pending' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updateLocalAccount(acc.userId, { status: 'Rejected' });
+                                  showToast(`Rejected ${acc.fullName}.`, 'info');
+                                }}
+                                className="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 text-[11px] font-semibold hover:bg-rose-50 cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => deleteLocalAccount(acc.userId)}
+                              title="Delete user"
+                              className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </main>
     );
   }
@@ -621,7 +821,180 @@ export const UserProfilesPage: React.FC = () => {
         </div>
       )}
 
+      <SubscriptionNotificationsPanel />
+
       <PageTabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
+
+      {/* Sync Local Pending Accounts to Connected Google Sheet */}
+      {isDeveloperMode && localAccounts.some((a) => !a.syncedToSheet) && sheetsSpreadsheetId && sheetTabName && (
+        <section className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-[13px] text-amber-900">
+            <strong>{localAccounts.filter((a) => !a.syncedToSheet).length} local user account(s)</strong>{' '}
+            were registered before Google Sheets was connected. Sync them directly into your Sheet now.
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const unsynced = localAccounts.filter((a) => !a.syncedToSheet);
+              setConfirmState({
+                title: `Sync ${unsynced.length} User(s) to Google Sheet?`,
+                message: `Append ${unsynced.map((u) => u.email).join(', ')} into "${sheetTitle || 'Google Sheet'}" (${sheetTabName}). Passwords remain salted PBKDF2 hashes.`,
+                confirmLabel: 'Sync to Sheet',
+                onConfirm: async () => {
+                  const token = getAccessToken();
+                  if (!token) return handleAuthExpired();
+                  setBusyMutation(true);
+                  try {
+                    await appendUserProfiles(
+                      token,
+                      sheetsSpreadsheetId,
+                      sheetTabName,
+                      unsynced.map((u) => ({
+                        userId: u.userId,
+                        username: u.username,
+                        email: u.email,
+                        fullName: u.fullName,
+                        role: u.role,
+                        department: u.department,
+                        phone: u.phone,
+                        passwordHash: u.passwordHash,
+                        passwordSalt: u.passwordSalt,
+                        status: u.status,
+                        createdAt: u.createdAt,
+                        lastLogin: u.lastLogin,
+                        approvedBy: u.approvedBy ?? '',
+                        notes: u.notes ?? 'Synced from local registration queue',
+                      }))
+                    );
+                    markLocalAccountsSynced(unsynced.map((u) => u.userId));
+                    await loadProfiles(sheetsSpreadsheetId, token);
+                    showToast(`Synced ${unsynced.length} user(s) into Google Sheets.`);
+                  } catch (err) {
+                    if (err instanceof AuthExpiredError) handleAuthExpired();
+                    else setSheetError(err instanceof Error ? err.message : 'Sync failed.');
+                  } finally {
+                    setBusyMutation(false);
+                  }
+                },
+              });
+            }}
+            className="px-3.5 py-2 rounded-lg bg-[#0C4A6E] text-white text-[12px] font-semibold hover:bg-[#0F766E] cursor-pointer whitespace-nowrap"
+          >
+            Sync to Google Sheet
+          </button>
+        </section>
+      )}
+
+      {/* Developer Pending Access Requests inside Connected Google Sheet */}
+      {isDeveloperMode && profiles.some((p) => p.status === 'Pending') && (
+        <section className="rounded-xl border border-amber-200 bg-white overflow-hidden shadow-xs">
+          <div className="p-4 border-b border-amber-100 bg-amber-50/50 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[15px] font-semibold text-slate-900">Pending Developer Approvals</h2>
+              <p className="text-[12px] text-slate-600">Review new user requests in your Google Sheet and grant access with a role.</p>
+            </div>
+            <StatusLabel status={`${profiles.filter((p) => p.status === 'Pending').length} Pending`} variant="warning" />
+          </div>
+          <div className="divide-y divide-slate-100">
+            {profiles
+              .filter((p) => p.status === 'Pending')
+              .map((p) => {
+                const chosenRole = roleSelections[p.userId] ?? p.role;
+                return (
+                  <div key={`pending-${p.rowIndex}-${p.userId}`} className="p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[13px] font-semibold text-slate-900">{p.fullName || p.username}</p>
+                      <p className="text-[12px] text-slate-500 font-mono">
+                        {p.email} · {p.department}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={chosenRole}
+                        onChange={(e) =>
+                          setRoleSelections((prev) => ({ ...prev, [p.userId]: e.target.value as UserRole }))
+                        }
+                        className="px-2.5 py-1.5 rounded-lg border border-slate-200 text-[12px] bg-white"
+                      >
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmState({
+                            title: 'Approve & Grant Access?',
+                            message: `Grant "${p.fullName || p.email}" (${p.email}) Active access with role "${chosenRole}" in your Google Sheet?`,
+                            confirmLabel: 'Approve Access',
+                            onConfirm: async () => {
+                              const token = getAccessToken();
+                              if (!token) return handleAuthExpired();
+                              setBusyMutation(true);
+                              try {
+                                await updateUserProfileRow(token, sheetsSpreadsheetId, sheetTabName, {
+                                  ...p,
+                                  role: chosenRole,
+                                  status: 'Active',
+                                  approvedBy: googleUser?.email || currentUser,
+                                });
+                                await loadProfiles(sheetsSpreadsheetId, token);
+                                showToast(`Approved ${p.fullName || p.username} as ${chosenRole}.`);
+                              } catch (err) {
+                                if (err instanceof AuthExpiredError) handleAuthExpired();
+                                else setSheetError(err instanceof Error ? err.message : 'Approval failed.');
+                              } finally {
+                                setBusyMutation(false);
+                              }
+                            },
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white text-[12px] font-semibold hover:bg-[#0C4A6E] cursor-pointer"
+                      >
+                        Approve &amp; Grant Access
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmState({
+                            title: 'Reject Access Request?',
+                            message: `Mark "${p.fullName || p.email}" as Rejected in your Google Sheet? They will not be able to sign in.`,
+                            confirmLabel: 'Reject',
+                            danger: true,
+                            onConfirm: async () => {
+                              const token = getAccessToken();
+                              if (!token) return handleAuthExpired();
+                              setBusyMutation(true);
+                              try {
+                                await updateUserProfileRow(token, sheetsSpreadsheetId, sheetTabName, {
+                                  ...p,
+                                  status: 'Rejected',
+                                  approvedBy: googleUser?.email || currentUser,
+                                });
+                                await loadProfiles(sheetsSpreadsheetId, token);
+                                showToast(`Rejected ${p.fullName || p.username}.`, 'info');
+                              } catch (err) {
+                                if (err instanceof AuthExpiredError) handleAuthExpired();
+                                else setSheetError(err instanceof Error ? err.message : 'Rejection failed.');
+                              } finally {
+                                setBusyMutation(false);
+                              }
+                            },
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 text-[12px] font-semibold hover:bg-rose-50 cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </section>
+      )}
 
       {/* TAB 1: LIVE PROFILES TABLE */}
       {activeTab === 'User Profiles (Sheet)' && (
@@ -671,9 +1044,10 @@ export const UserProfilesPage: React.FC = () => {
                     <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Username</th>
                     <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Full Name & Email</th>
                     <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Role & Dept</th>
+                    <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Subscription Expiry</th>
                     <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Password Protection</th>
                     <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Last Login</th>
-                    <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Status</th>
+                    <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Status & Lock</th>
                     <th className="py-3 px-4 text-[12px] font-semibold text-[#475569] text-right">Actions</th>
                   </tr>
                 </thead>
@@ -693,6 +1067,30 @@ export const UserProfilesPage: React.FC = () => {
                         <span className="block text-[#627188]">{p.department}</span>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
+                        {(() => {
+                          const dl = daysUntilExpiry(p.subscriptionEndDate);
+                          if (!p.subscriptionEndDate || dl === null) {
+                            return <span className="text-[11px] text-[#627188]">Not set</span>;
+                          }
+                          return (
+                            <div>
+                              <span className="font-mono text-[11px] text-[#1E293B] block">{p.subscriptionEndDate}</span>
+                              <span
+                                className={`text-[10px] font-semibold ${
+                                  dl < 0
+                                    ? 'text-[#9F1239]'
+                                    : dl <= subscriptionSettings.defaultWarningDays
+                                      ? 'text-[#92400E]'
+                                      : 'text-[#047857]'
+                                }`}
+                              >
+                                {dl < 0 ? `Expired ${Math.abs(dl)}d ago` : dl === 0 ? 'Expires today' : `${dl}d left`}
+                              </span>
+                            </div>
+                          );
+                        })()}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#ECFDF5] text-[#065F46] font-mono text-[11px]">
                           <ShieldCheck className="w-3 h-3" />
                           {p.passwordHash ? 'PBKDF2 Hashed' : 'Not Set'}
@@ -702,10 +1100,75 @@ export const UserProfilesPage: React.FC = () => {
                         {p.lastLogin || 'Never'}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <StatusLabel status={p.status} />
+                        <div className="flex flex-col gap-1 items-start">
+                          <StatusLabel status={p.status} />
+                          {p.locked && <StatusLabel status="Locked" variant="error" />}
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
+                          {p.role !== 'Developer' && (
+                            <button
+                              type="button"
+                              disabled={p.locked && !isDeveloperStrict}
+                              onClick={() => {
+                                const nextLocked = !p.locked;
+                                if (!nextLocked && !isDeveloperStrict) {
+                                  showToast('Only the Developer has permission to unlock accounts.', 'error');
+                                  return;
+                                }
+                                setConfirmState({
+                                  title: `${nextLocked ? 'Lock' : 'Unlock'} User "${p.username}"?`,
+                                  message: `Update lock status in "${sheetTitle}" (row ${p.rowIndex}) to ${nextLocked ? 'Locked (blocks login)' : 'Unlocked (Developer permission)'}.`,
+                                  confirmLabel: nextLocked ? 'Lock User' : 'Unlock User',
+                                  danger: nextLocked,
+                                  onConfirm: async () => {
+                                    const token = getAccessToken();
+                                    if (!token) return handleAuthExpired();
+                                    setBusyMutation(true);
+                                    try {
+                                      await updateUserProfileRow(token, sheetsSpreadsheetId, sheetTabName, {
+                                        ...p,
+                                        locked: nextLocked,
+                                        lockReason: nextLocked ? 'Locked by Developer' : '',
+                                      });
+                                      toggleUserLock(p.userId, nextLocked, nextLocked ? 'Locked by Developer' : '');
+                                      await loadProfiles(sheetsSpreadsheetId, token);
+                                    } catch (err) {
+                                      if (err instanceof AuthExpiredError) handleAuthExpired();
+                                      else setSheetError(err instanceof Error ? err.message : 'Failed to update lock status.');
+                                    } finally {
+                                      setBusyMutation(false);
+                                    }
+                                  },
+                                });
+                              }}
+                              title={
+                                p.locked
+                                  ? isDeveloperStrict
+                                    ? 'Developer Unlock User'
+                                    : 'Only Developer can unlock this account'
+                                  : 'Lock User'
+                              }
+                              className={`p-1.5 rounded-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                p.locked
+                                  ? 'text-[#047857] hover:bg-[#ECFDF5]'
+                                  : 'text-[#9F1239] hover:bg-[#FFF1F2]'
+                              }`}
+                            >
+                              {p.locked ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                            </button>
+                          )}
+                          {p.subscriptionEndDate && (
+                            <button
+                              type="button"
+                              onClick={() => sendSubscriptionNotification(p.userId)}
+                              title="Send Expiry Notification"
+                              className="px-2 py-1 rounded-lg bg-[#FEF3C7] text-[#92400E] text-[11px] font-semibold hover:bg-[#FDE68A] cursor-pointer"
+                            >
+                              Notify
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -774,6 +1237,7 @@ export const UserProfilesPage: React.FC = () => {
                   <th className="py-2.5 px-3 text-[11px] font-semibold text-[#475569]">Role</th>
                   <th className="py-2.5 px-3 text-[11px] font-semibold text-[#475569]">Department</th>
                   <th className="py-2.5 px-3 text-[11px] font-semibold text-[#475569]">Phone</th>
+                  <th className="py-2.5 px-3 text-[11px] font-semibold text-[#475569]">Subscription End</th>
                   <th className="py-2.5 px-2 w-10" />
                 </tr>
               </thead>
@@ -876,6 +1340,14 @@ export const UserProfilesPage: React.FC = () => {
                           onChange={(e) => updateDraft(row.tempId, { phone: e.target.value })}
                           placeholder="Phone"
                           className="w-full px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-[12px]"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input
+                          type="date"
+                          value={row.subscriptionEndDate}
+                          onChange={(e) => updateDraft(row.tempId, { subscriptionEndDate: e.target.value })}
+                          className="w-full px-2 py-1.5 rounded-lg border border-[#CBD5E1] text-[12px] font-mono"
                         />
                       </td>
                       <td className="p-2 text-center">

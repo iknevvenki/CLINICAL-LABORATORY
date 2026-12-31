@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, CloudCheck, Download, FileSpreadsheet, Plus, RotateCcw, Shield, UserCheck, Users } from 'lucide-react';
+import { Activity, CloudCheck, Download, FileSpreadsheet, Plus, RotateCcw, Shield, Trash2, UserCheck, Users } from 'lucide-react';
 import { useLabSuite } from '../context/LabSuiteContext';
 import type { RolePermission, UserRole } from '../types/lab';
 import { KpiCard, Modal, PageTabs, StatusLabel } from '../components/ui/CommonUI';
@@ -21,9 +21,11 @@ export const AdminPage: React.FC = () => {
     activeTabHint,
     addStaffUser,
     toggleStaffActive,
+    deleteStaffUser,
     toggleRolePermission,
     updateHospitalProfile,
     updateBillSeries,
+    clearTransactionData,
     resetAllData,
     navigate,
     showToast,
@@ -43,6 +45,9 @@ export const AdminPage: React.FC = () => {
   const [profileDraft, setProfileDraft] = useState(hospitalProfile);
   // Series form
   const [seriesDraft, setSeriesDraft] = useState(billSeries);
+  // Confirm modals
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   useEffect(() => {
     if (activeTabHint && TABS.includes(activeTabHint)) setActiveTab(activeTabHint);
@@ -163,24 +168,43 @@ export const AdminPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
-                  {staffUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-[#F8FAFC]">
-                      <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{u.username}</td>
-                      <td className="py-3 px-4 text-[13px] font-semibold text-[#1E293B] whitespace-nowrap">{u.fullName}</td>
-                      <td className="py-3 px-4 text-[12px] text-[#475569] whitespace-nowrap">{u.role}</td>
-                      <td className="py-3 px-4 text-[12px] text-[#627188] whitespace-nowrap">{u.lastActive}</td>
-                      <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={u.active ? 'Active' : 'Inactive'} /></td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => toggleStaffActive(u.id)}
-                          className="px-2.5 py-1 rounded-lg border border-[#CBD5E1] text-[12px] font-medium text-[#0C4A6E] hover:bg-[#E0F2FE] cursor-pointer"
-                        >
-                          {u.active ? 'Disable' : 'Enable'}
-                        </button>
+                  {staffUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-10 px-4 text-center text-[13px] text-[#627188]">
+                        No local staff users added yet. Use Google Sheets User Access above or click &quot;Add Staff User&quot;.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    staffUsers.map((u) => (
+                      <tr key={u.id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{u.username}</td>
+                        <td className="py-3 px-4 text-[13px] font-semibold text-[#1E293B] whitespace-nowrap">{u.fullName}</td>
+                        <td className="py-3 px-4 text-[12px] text-[#475569] whitespace-nowrap">{u.role}</td>
+                        <td className="py-3 px-4 text-[12px] text-[#627188] whitespace-nowrap">{u.lastActive}</td>
+                        <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={u.active ? 'Active' : 'Inactive'} /></td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleStaffActive(u.id)}
+                              className="px-2.5 py-1 rounded-lg border border-[#CBD5E1] text-[12px] font-medium text-[#0C4A6E] hover:bg-[#E0F2FE] cursor-pointer"
+                            >
+                              {u.active ? 'Disable' : 'Enable'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteStaffUser(u.id)}
+                              title={`Delete ${u.username}`}
+                              aria-label={`Delete staff user ${u.username}`}
+                              className="p-1.5 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -344,8 +368,16 @@ export const AdminPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={resetAllData}
+              onClick={() => setConfirmClearOpen(true)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-[#BE123C] text-[#BE123C] text-[13px] font-semibold hover:bg-[#FFF1F2] cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Clear Patient &amp; Purchase Data</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmResetOpen(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-[#CBD5E1] text-[#475569] text-[13px] font-semibold hover:bg-[#F8FAFC] cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Restore Demo Dataset</span>
@@ -368,15 +400,23 @@ export const AdminPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
-                  {auditLogs.map((log) => (
-                    <tr key={log.id} className="hover:bg-[#F8FAFC]">
-                      <td className="py-3 px-4 font-mono text-[12px] text-[#627188] whitespace-nowrap">{log.timestamp}</td>
-                      <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{log.user}</td>
-                      <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={log.module} variant="neutral" /></td>
-                      <td className="py-3 px-4 text-[13px] font-semibold text-[#1E293B] whitespace-nowrap">{log.action}</td>
-                      <td className="py-3 px-4 text-[13px] text-[#475569]">{log.details}</td>
+                  {auditLogs.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-10 px-4 text-center text-[13px] text-[#627188]">
+                        No audit events recorded yet. Actions you perform will be logged here automatically.
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    auditLogs.map((log) => (
+                      <tr key={log.id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-3 px-4 font-mono text-[12px] text-[#627188] whitespace-nowrap">{log.timestamp}</td>
+                        <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{log.user}</td>
+                        <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={log.module} variant="neutral" /></td>
+                        <td className="py-3 px-4 text-[13px] font-semibold text-[#1E293B] whitespace-nowrap">{log.action}</td>
+                        <td className="py-3 px-4 text-[13px] text-[#475569]">{log.details}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -421,6 +461,73 @@ export const AdminPage: React.FC = () => {
             <button type="submit" className="px-4 py-2 rounded-lg bg-[#0F766E] text-white text-[13px] font-semibold hover:bg-[#0C4A6E] cursor-pointer">Create User</button>
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        open={confirmClearOpen}
+        onClose={() => setConfirmClearOpen(false)}
+        title="Clear Patient & Purchase Data?"
+        subtitle="Empties transactions while keeping all your created options and master definitions"
+      >
+        <div className="space-y-4">
+          <p className="text-[13px] text-[#475569]">
+            This will remove all patient bills, lab reports, QC runs, accounts/vouchers, purchase orders, and stock movement history, and reset reagent stock quantities to 0.
+          </p>
+          <p className="text-[13px] text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg px-3 py-2">
+            Your Lab Test Master, Indian-guideline report templates, Reagent Master definitions (including tests per unit &amp; usage per test), doctors, suppliers, and departments will be preserved.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmClearOpen(false)}
+              className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-[13px] font-medium cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                clearTransactionData();
+                setConfirmClearOpen(false);
+              }}
+              className="px-4 py-2 rounded-lg bg-[#BE123C] text-white text-[13px] font-semibold hover:bg-[#9F1239] cursor-pointer"
+            >
+              Confirm Clear Data
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={confirmResetOpen}
+        onClose={() => setConfirmResetOpen(false)}
+        title="Restore Demo Dataset?"
+        subtitle="Reloads sample patient bills, reports, and purchase orders"
+      >
+        <div className="space-y-4">
+          <p className="text-[13px] text-[#475569]">
+            This will replace current local data with the sample demo dataset. Your connected Google Sheet user profiles are not modified.
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setConfirmResetOpen(false)}
+              className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-[13px] font-medium cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                resetAllData();
+                setConfirmResetOpen(false);
+              }}
+              className="px-4 py-2 rounded-lg bg-[#0C4A6E] text-white text-[13px] font-semibold hover:bg-[#0F766E] cursor-pointer"
+            >
+              Restore Demo Data
+            </button>
+          </div>
+        </div>
       </Modal>
     </main>
   );

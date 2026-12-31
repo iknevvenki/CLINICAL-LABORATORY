@@ -253,7 +253,13 @@ export interface VoucherEntry {
   createdBy: string;
 }
 
-export type UserRole = 'Super Admin' | 'Billing Lead' | 'Lab Tech' | 'Accountant' | 'Pharmacist / Store';
+export type UserRole =
+  | 'Developer'
+  | 'Super Admin'
+  | 'Billing Lead'
+  | 'Lab Tech'
+  | 'Accountant'
+  | 'Pharmacist / Store';
 
 export interface StaffUser {
   id: string;
@@ -264,6 +270,11 @@ export interface StaffUser {
   email: string;
   lastActive: string;
   active: boolean;
+  locked?: boolean;
+  lockReason?: string;
+  lockedAt?: string;
+  subscriptionEndDate?: string; // ISO YYYY-MM-DD
+  lastNotifiedAt?: string;
 }
 
 export interface RolePermission {
@@ -357,6 +368,8 @@ export interface QCAlertItem {
   qcEntryId?: string;
 }
 
+export type SheetUserStatus = 'Active' | 'Pending' | 'Inactive' | 'Rejected';
+
 export interface SheetUserProfile {
   rowIndex: number; // 1-based Google Sheet row number (row 1 is headers)
   userId: string;
@@ -368,8 +381,45 @@ export interface SheetUserProfile {
   phone: string;
   passwordHash: string; // salted PBKDF2-SHA256 hex (never plaintext)
   passwordSalt: string; // 16-byte random salt hex
-  status: 'Active' | 'Inactive';
+  status: SheetUserStatus;
   createdAt: string;
   lastLogin: string;
+  approvedBy?: string;
+  notes?: string;
+  locked?: boolean;
+  lockReason?: string;
+  subscriptionEndDate?: string; // ISO YYYY-MM-DD
+  lastNotifiedAt?: string;
 }
 
+export interface SubscriptionSettings {
+  defaultWarningDays: number; // default: 15 days
+  autoNotifyEnabled: boolean; // auto-send reminders within warning window
+  autoLockOnExpiry: boolean; // prevent login once subscription has expired
+}
+
+export interface SubscriptionNotification {
+  id: string;
+  userId: string;
+  username: string;
+  fullName: string;
+  email: string;
+  expiryDate: string; // YYYY-MM-DD
+  daysRemaining: number; // negative if already expired
+  severity: 'expired' | 'critical' | 'warning';
+  sentAt: string;
+  autoSent: boolean;
+  acknowledged: boolean;
+  message: string;
+}
+
+export interface AuthSession {
+  userId: string;
+  username: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  department: string;
+  authProvider: 'google' | 'sheet' | 'local';
+  isDeveloper: boolean;
+}

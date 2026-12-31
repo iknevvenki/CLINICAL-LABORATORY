@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Building, Download, Edit3, FileText, FlaskConical, Package, Plus, Search, Stethoscope, Trash2, Truck } from 'lucide-react';
+import { Building, Download, Edit3, FileText, FlaskConical, Package, Plus, RefreshCw, Search, Stethoscope, Trash2, Truck } from 'lucide-react';
 import { useLabSuite } from '../context/LabSuiteContext';
 import type { InventoryItem, LabTestMaster, LabTestParameter } from '../types/lab';
 import { attachDefaultIndianTemplate, INDIAN_LAB_TEMPLATES } from '../data/indianLabTemplates';
 import { exportToCSV, formatINR } from '../utils/format';
 import { KpiCard, Modal, PageTabs, StatusLabel } from '../components/ui/CommonUI';
+import { UserLockSubscriptionTab } from '../components/masters/UserLockSubscriptionTab';
 
 const TABS = [
   'Lab Test & Rate Master',
@@ -12,6 +13,7 @@ const TABS = [
   'Suppliers & Vendors',
   'Departments & Sections',
   'Reagent & Item Master',
+  'User Lock & Subscriptions',
 ];
 
 export const MastersPage: React.FC = () => {
@@ -23,11 +25,17 @@ export const MastersPage: React.FC = () => {
     inventory,
     activeTabHint,
     saveTest,
+    deleteTest,
     saveDoctor,
+    deleteDoctor,
     saveSupplier,
+    deleteSupplier,
     saveDepartment,
+    deleteDepartment,
     saveInventoryItem,
+    deleteInventoryItem,
     createReportForTests,
+    syncIcmrDefaultTests,
     showToast,
   } = useLabSuite();
 
@@ -404,6 +412,17 @@ export const MastersPage: React.FC = () => {
           <p className="text-[14px] text-[#475569]">Masters · Tests, doctors, suppliers, departments & reagent catalog</p>
         </div>
         <div className="flex items-center gap-2">
+          {activeTab === 'Lab Test & Rate Master' && (
+            <button
+              type="button"
+              onClick={syncIcmrDefaultTests}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#CBD5E1] text-[#0C4A6E] text-[13px] font-semibold hover:bg-[#F8FAFC] cursor-pointer whitespace-nowrap"
+              title="Add any missing default ICMR guideline tests without overwriting your edited reference values"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Sync ICMR Defaults</span>
+            </button>
+          )}
           {activeTab === 'Reagent & Item Master' && (
             <button
               type="button"
@@ -414,37 +433,54 @@ export const MastersPage: React.FC = () => {
               <span>Export Usage CSV</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              if (activeTab === 'Doctors & Referrals') setDocModalOpen(true);
-              else if (activeTab === 'Suppliers & Vendors') setSupModalOpen(true);
-              else if (activeTab === 'Departments & Sections') setDeptModalOpen(true);
-              else if (activeTab === 'Reagent & Item Master') openEditReagent();
-              else openEditTest();
-            }}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F766E] text-white text-[13px] font-semibold hover:bg-[#0C4A6E] clinical-shadow cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>
-              {activeTab === 'Doctors & Referrals'
-                ? 'Add Doctor'
-                : activeTab === 'Suppliers & Vendors'
-                  ? 'Add Supplier'
-                  : activeTab === 'Departments & Sections'
-                    ? 'Add Department'
-                    : activeTab === 'Reagent & Item Master'
-                      ? 'Add New Reagent'
-                      : 'Add New Test'}
-            </span>
-          </button>
+          {activeTab !== 'User Lock & Subscriptions' && (
+            <button
+              type="button"
+              onClick={() => {
+                if (activeTab === 'Doctors & Referrals') setDocModalOpen(true);
+                else if (activeTab === 'Suppliers & Vendors') setSupModalOpen(true);
+                else if (activeTab === 'Departments & Sections') setDeptModalOpen(true);
+                else if (activeTab === 'Reagent & Item Master') openEditReagent();
+                else openEditTest();
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F766E] text-white text-[13px] font-semibold hover:bg-[#0C4A6E] clinical-shadow cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>
+                {activeTab === 'Doctors & Referrals'
+                  ? 'Add Doctor'
+                  : activeTab === 'Suppliers & Vendors'
+                    ? 'Add Supplier'
+                    : activeTab === 'Departments & Sections'
+                      ? 'Add Department'
+                      : activeTab === 'Reagent & Item Master'
+                        ? 'Add New Reagent'
+                        : 'Add New Test'}
+              </span>
+            </button>
+          )}
         </div>
       </section>
 
       <PageTabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
 
+      {activeTab === 'User Lock & Subscriptions' ? (
+        <div className="flex flex-col gap-4">
+          <div className="relative w-full sm:w-80 ml-auto">
+            <Search className="w-4 h-4 text-[#627188] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search users by name, email or role..."
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[13px]"
+            />
+          </div>
+          <UserLockSubscriptionTab search={search} />
+        </div>
+      ) : (
+      <>
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard title="Total Active Tests" value={`${tests.length}`} badgeText="Tariff live" badgeVariant="success" subtitle="Synced with New Lab Bill" icon={<FlaskConical className="w-4 h-4" />} iconBg="bg-[#CCFBF1]" iconColor="text-[#115E59]" />
+        <KpiCard title="Total Active Tests" value={`${tests.length}`} badgeText="ICMR defaults" badgeVariant="success" subtitle="Reference ranges editable" icon={<FlaskConical className="w-4 h-4" />} iconBg="bg-[#CCFBF1]" iconColor="text-[#115E59]" />
         <KpiCard title="Referring Doctors" value={`${doctors.length}`} badgeText="Panel" badgeVariant="primary" subtitle="OP & IP consultants" icon={<Stethoscope className="w-4 h-4" />} iconBg="bg-[#E0F2FE]" iconColor="text-[#0C4A6E]" />
         <KpiCard title="Approved Suppliers" value={`${suppliers.length}`} badgeText="GST verified" badgeVariant="secondary" subtitle="Diagnostic distributors" icon={<Truck className="w-4 h-4" />} iconBg="bg-[#ECFDF5]" iconColor="text-[#065F46]" />
         <KpiCard title="Health Packages" value="8" badgeText="Active" badgeVariant="neutral" subtitle="Master & cardiac bundles" icon={<Package className="w-4 h-4" />} iconBg="bg-[#F1F5F9]" iconColor="text-[#475569]" />
@@ -525,10 +561,21 @@ export const MastersPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openEditTest(t)}
-                            className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0C4A6E] cursor-pointer"
+                            title="Edit Test & Reference Values"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#0C4A6E] bg-[#E0F2FE]/70 hover:bg-[#E0F2FE] cursor-pointer"
                             aria-label={`Edit ${t.code}`}
                           >
-                            <Edit3 className="w-4 h-4" />
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Edit Ref</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteTest(t.id)}
+                            className="p-1.5 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                            title={`Delete ${t.code}`}
+                            aria-label={`Delete ${t.code}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
@@ -548,6 +595,7 @@ export const MastersPage: React.FC = () => {
                   <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Qualification</th>
                   <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Phone</th>
                   <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Status</th>
+                  <th className="py-3 px-4 text-[12px] font-semibold text-[#475569] text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -559,6 +607,17 @@ export const MastersPage: React.FC = () => {
                     <td className="py-3 px-4 text-[13px] text-[#475569]">{d.qualification}</td>
                     <td className="py-3 px-4 font-mono text-[12px] text-[#475569] tabular-nums">{d.phone}</td>
                     <td className="py-3 px-4"><StatusLabel status={d.active ? 'Active' : 'Inactive'} /></td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => deleteDoctor(d.id)}
+                        className="p-1.5 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                        title={`Delete ${d.name}`}
+                        aria-label={`Delete doctor ${d.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -576,6 +635,7 @@ export const MastersPage: React.FC = () => {
                   <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Phone</th>
                   <th className="py-3 px-4 text-[12px] font-semibold text-[#475569] text-right">Credit Days</th>
                   <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Status</th>
+                  <th className="py-3 px-4 text-[12px] font-semibold text-[#475569] text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -588,6 +648,17 @@ export const MastersPage: React.FC = () => {
                     <td className="py-3 px-4 font-mono text-[12px] text-[#475569] tabular-nums">{s.phone}</td>
                     <td className="py-3 px-4 text-[13px] text-right tabular-nums">{s.creditDays} days</td>
                     <td className="py-3 px-4"><StatusLabel status={s.active ? 'Active' : 'Inactive'} /></td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => deleteSupplier(s.id)}
+                        className="p-1.5 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                        title={`Delete ${s.name}`}
+                        aria-label={`Delete supplier ${s.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -603,6 +674,7 @@ export const MastersPage: React.FC = () => {
                   <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Head of Section</th>
                   <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Primary Analyzer</th>
                   <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Status</th>
+                  <th className="py-3 px-4 text-[12px] font-semibold text-[#475569] text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -616,6 +688,17 @@ export const MastersPage: React.FC = () => {
                     <td className="py-3 px-4 text-[13px] text-[#475569]">{dp.headOfDept}</td>
                     <td className="py-3 px-4 font-mono text-[12px] text-[#475569]">{dp.analyzer}</td>
                     <td className="py-3 px-4"><StatusLabel status={dp.active ? 'Active' : 'Inactive'} /></td>
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => deleteDepartment(dp.id)}
+                        className="p-1.5 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                        title={`Delete ${dp.name}`}
+                        aria-label={`Delete department ${dp.name}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -701,14 +784,25 @@ export const MastersPage: React.FC = () => {
                           {i.reorderLevel} {i.unit}
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => openEditReagent(i)}
-                            className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0C4A6E] cursor-pointer"
-                            aria-label={`Edit reagent ${i.code}`}
-                          >
-                            <Edit3 className="w-4 h-4" />
-                          </button>
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => openEditReagent(i)}
+                              className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0C4A6E] cursor-pointer"
+                              aria-label={`Edit reagent ${i.code}`}
+                            >
+                              <Edit3 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteInventoryItem(i.id)}
+                              className="p-1.5 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                              title={`Delete reagent ${i.code}`}
+                              aria-label={`Delete reagent ${i.code}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -718,6 +812,8 @@ export const MastersPage: React.FC = () => {
           )}
         </div>
       </section>
+      </>
+      )}
 
       {/* Add/Edit Test Modal */}
       <Modal

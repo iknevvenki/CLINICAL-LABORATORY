@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CreditCard, IndianRupee, Plus, Receipt, Wallet } from 'lucide-react';
+import { CreditCard, IndianRupee, Plus, Receipt, Trash2, Wallet } from 'lucide-react';
 import { useLabSuite } from '../context/LabSuiteContext';
 import type { AccountEntry, VoucherEntry } from '../types/lab';
 import { formatINR } from '../utils/format';
@@ -14,7 +14,7 @@ const TABS = [
 ];
 
 export const AccountsPage: React.FC = () => {
-  const { accounts, vouchers, activeTabHint, recordAccountPayment, addVoucher, showToast } = useLabSuite();
+  const { accounts, vouchers, activeTabHint, recordAccountPayment, deleteAccount, addVoucher, deleteVoucher, showToast } = useLabSuite();
   const [activeTab, setActiveTab] = useState<string>(
     activeTabHint && TABS.includes(activeTabHint) ? activeTabHint : 'Sales Bill - Receivable'
   );
@@ -88,11 +88,23 @@ export const AccountsPage: React.FC = () => {
     setVNarration('');
   };
 
+  const nowMs = Date.now();
+  const bucketTotals = [0, 0, 0, 0];
+  accounts.forEach((a) => {
+    if (a.balanceDue <= 0) return;
+    const dMs = Date.parse(a.date);
+    const days = Number.isNaN(dMs) ? 0 : Math.max(0, Math.floor((nowMs - dMs) / 86400000));
+    if (days <= 15) bucketTotals[0] += a.balanceDue;
+    else if (days <= 30) bucketTotals[1] += a.balanceDue;
+    else if (days <= 60) bucketTotals[2] += a.balanceDue;
+    else bucketTotals[3] += a.balanceDue;
+  });
+  const totalOpenDue = bucketTotals.reduce((s, n) => s + n, 0);
   const aging = [
-    { label: '0–15 Days', amount: 23620, color: 'bg-[#0D9488]', pct: 32 },
-    { label: '16–30 Days', amount: 52000, color: 'bg-[#0C4A6E]', pct: 48 },
-    { label: '31–60 Days', amount: 24320, color: 'bg-[#B45309]', pct: 18 },
-    { label: '60+ Days', amount: 0, color: 'bg-[#BE123C]', pct: 2 },
+    { label: '0–15 Days', amount: bucketTotals[0], color: 'bg-[#0D9488]', pct: totalOpenDue > 0 ? Math.round((bucketTotals[0] / totalOpenDue) * 100) : 0 },
+    { label: '16–30 Days', amount: bucketTotals[1], color: 'bg-[#0C4A6E]', pct: totalOpenDue > 0 ? Math.round((bucketTotals[1] / totalOpenDue) * 100) : 0 },
+    { label: '31–60 Days', amount: bucketTotals[2], color: 'bg-[#B45309]', pct: totalOpenDue > 0 ? Math.round((bucketTotals[2] / totalOpenDue) * 100) : 0 },
+    { label: '60+ Days', amount: bucketTotals[3], color: 'bg-[#BE123C]', pct: totalOpenDue > 0 ? Math.round((bucketTotals[3] / totalOpenDue) * 100) : 0 },
   ];
 
   const uniqueParties = Array.from(new Set(accounts.map((a) => a.partyName)));
@@ -219,19 +231,39 @@ export const AccountsPage: React.FC = () => {
                     <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Party</th>
                     <th className="py-3 px-4 text-[12px] font-semibold text-[#475569]">Mode</th>
                     <th className="py-3 px-4 text-[12px] font-semibold text-[#475569] text-right">Amount (₹)</th>
+                    <th className="py-3 px-4 text-[12px] font-semibold text-[#475569] text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
-                  {vouchers.map((v) => (
-                    <tr key={v.id} className="hover:bg-[#F8FAFC]">
-                      <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{v.voucherNo}</td>
-                      <td className="py-3 px-4 text-[13px] text-[#475569] whitespace-nowrap">{v.date}</td>
-                      <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={v.voucherType} variant={v.voucherType === 'Receipt' ? 'success' : 'primary'} /></td>
-                      <td className="py-3 px-4 text-[13px] font-medium text-[#1E293B]">{v.partyName}</td>
-                      <td className="py-3 px-4 text-[13px] text-[#475569]">{v.paymentMode}</td>
-                      <td className="py-3 px-4 text-[13px] font-semibold text-right tabular-nums">{formatINR(v.amount)}</td>
+                  {vouchers.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 px-4 text-center text-[13px] text-[#627188]">
+                        No vouchers posted yet. Create a receipt, payment, journal, or contra entry on the left.
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    vouchers.map((v) => (
+                      <tr key={v.id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{v.voucherNo}</td>
+                        <td className="py-3 px-4 text-[13px] text-[#475569] whitespace-nowrap">{v.date}</td>
+                        <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={v.voucherType} variant={v.voucherType === 'Receipt' ? 'success' : 'primary'} /></td>
+                        <td className="py-3 px-4 text-[13px] font-medium text-[#1E293B]">{v.partyName}</td>
+                        <td className="py-3 px-4 text-[13px] text-[#475569]">{v.paymentMode}</td>
+                        <td className="py-3 px-4 text-[13px] font-semibold text-right tabular-nums">{formatINR(v.amount)}</td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => deleteVoucher(v.id)}
+                            title={`Delete ${v.voucherNo}`}
+                            aria-label={`Delete voucher ${v.voucherNo}`}
+                            className="p-1.5 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -267,18 +299,26 @@ export const AccountsPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {accounts
-                  .filter((a) => a.partyName === selectedParty)
-                  .map((a) => (
-                    <tr key={a.id}>
-                      <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E]">{a.docNo}</td>
-                      <td className="py-3 px-4 text-[13px] text-[#475569]">{a.date}</td>
-                      <td className="py-3 px-4"><StatusLabel status={a.accountType} /></td>
-                      <td className="py-3 px-4 text-right tabular-nums">{formatINR(a.total)}</td>
-                      <td className="py-3 px-4 text-right tabular-nums text-[#047857]">{formatINR(a.paid)}</td>
-                      <td className="py-3 px-4 text-right tabular-nums font-semibold">{formatINR(a.balanceDue)}</td>
-                    </tr>
-                  ))}
+                {uniqueParties.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 px-4 text-center text-[13px] text-[#627188]">
+                      No party ledger entries yet. Generate a lab bill or receive a PO to populate statements.
+                    </td>
+                  </tr>
+                ) : (
+                  accounts
+                    .filter((a) => a.partyName === selectedParty)
+                    .map((a) => (
+                      <tr key={a.id}>
+                        <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E]">{a.docNo}</td>
+                        <td className="py-3 px-4 text-[13px] text-[#475569]">{a.date}</td>
+                        <td className="py-3 px-4"><StatusLabel status={a.accountType} /></td>
+                        <td className="py-3 px-4 text-right tabular-nums">{formatINR(a.total)}</td>
+                        <td className="py-3 px-4 text-right tabular-nums text-[#047857]">{formatINR(a.paid)}</td>
+                        <td className="py-3 px-4 text-right tabular-nums font-semibold">{formatINR(a.balanceDue)}</td>
+                      </tr>
+                    ))
+                )}
               </tbody>
             </table>
           </div>
@@ -303,35 +343,57 @@ export const AccountsPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
-                  {visibleAccounts.map((acc) => (
-                    <tr key={acc.id} className="hover:bg-[#F8FAFC]">
-                      <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{acc.docNo}</td>
-                      <td className="py-3 px-4 text-[12px] text-[#475569] whitespace-nowrap">{acc.date}</td>
-                      <td className="py-3 px-4 text-[13px] font-semibold text-[#1E293B] whitespace-nowrap">{acc.partyName}</td>
-                      <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={acc.accountType} /></td>
-                      <td className="py-3 px-4 text-[13px] text-right tabular-nums whitespace-nowrap">{formatINR(acc.total)}</td>
-                      <td className="py-3 px-4 text-[13px] text-right tabular-nums text-[#047857] whitespace-nowrap">{formatINR(acc.paid)}</td>
-                      <td className="py-3 px-4 text-[13px] font-semibold text-right tabular-nums whitespace-nowrap">{formatINR(acc.balanceDue)}</td>
-                      <td className="py-3 px-4 text-[12px] text-[#475569] whitespace-nowrap">{acc.dueDate}</td>
-                      <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={acc.status} /></td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        {acc.balanceDue > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCollectTarget(acc);
-                              setCollectAmount(String(acc.balanceDue));
-                            }}
-                            className="px-3 py-1 rounded-lg bg-[#0F766E] text-white text-[12px] font-medium hover:bg-[#0C4A6E] cursor-pointer"
-                          >
-                            {acc.accountType === 'Payable' ? 'Pay' : 'Collect'}
-                          </button>
-                        ) : (
-                          <span className="text-[12px] text-[#627188]">Settled</span>
-                        )}
+                  {visibleAccounts.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} className="py-10 px-4 text-center">
+                        <p className="text-[14px] font-semibold text-[#1E293B]">No account entries yet</p>
+                        <p className="text-[12px] text-[#627188] mt-1">
+                          Receivables and payables appear automatically when lab bills or supplier GRNs are posted.
+                        </p>
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    visibleAccounts.map((acc) => (
+                      <tr key={acc.id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{acc.docNo}</td>
+                        <td className="py-3 px-4 text-[12px] text-[#475569] whitespace-nowrap">{acc.date}</td>
+                        <td className="py-3 px-4 text-[13px] font-semibold text-[#1E293B] whitespace-nowrap">{acc.partyName}</td>
+                        <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={acc.accountType} /></td>
+                        <td className="py-3 px-4 text-[13px] text-right tabular-nums whitespace-nowrap">{formatINR(acc.total)}</td>
+                        <td className="py-3 px-4 text-[13px] text-right tabular-nums text-[#047857] whitespace-nowrap">{formatINR(acc.paid)}</td>
+                        <td className="py-3 px-4 text-[13px] font-semibold text-right tabular-nums whitespace-nowrap">{formatINR(acc.balanceDue)}</td>
+                        <td className="py-3 px-4 text-[12px] text-[#475569] whitespace-nowrap">{acc.dueDate}</td>
+                        <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={acc.status} /></td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            {acc.balanceDue > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCollectTarget(acc);
+                                  setCollectAmount(String(acc.balanceDue));
+                                }}
+                                className="px-3 py-1 rounded-lg bg-[#0F766E] text-white text-[12px] font-medium hover:bg-[#0C4A6E] cursor-pointer"
+                              >
+                                {acc.accountType === 'Payable' ? 'Pay' : 'Collect'}
+                              </button>
+                            ) : (
+                              <span className="text-[12px] text-[#627188]">Settled</span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => deleteAccount(acc.id)}
+                              title={`Delete ${acc.docNo}`}
+                              aria-label={`Delete account entry ${acc.docNo}`}
+                              className="p-1.5 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

@@ -25,6 +25,7 @@ import {
 } from '../data/indianLabTemplates';
 import { formatINR, nowTimestamp } from '../utils/format';
 import { KpiCard, Modal, PageTabs, StatusLabel } from '../components/ui/CommonUI';
+import { OfflineAutocorrectButton, VoiceAssistantButton } from '../components/ui/VoiceAssistantButton';
 
 const MAIN_TABS = [
   'Lab Report Register',
@@ -53,7 +54,9 @@ export const LabReportsPage: React.FC = () => {
     selectedReportId,
     activeTabHint,
     saveLabReport,
+    deleteLabReport,
     saveTest,
+    deleteTest,
     createReportFromBill,
     createReportForTests,
     openLabReport,
@@ -387,6 +390,92 @@ export const LabReportsPage: React.FC = () => {
     setIsDirty(true);
   };
 
+  const extraVocab = useMemo(
+    () => [
+      ...tests.map((t) => t.name),
+      ...(draft?.tests.flatMap((sec) => sec.results.map((r) => r.name)) ?? []),
+    ],
+    [tests, draft]
+  );
+
+  const reportVoiceContext = useMemo(
+    () => ({
+      patientName: draft?.patientName ?? '',
+      parameters:
+        draft?.tests.flatMap((sec) =>
+          sec.results.map((r) => ({
+            testCode: sec.testCode,
+            paramName: r.name,
+            unit: r.unit,
+            refRange: r.refRange,
+          }))
+        ) ?? [],
+    }),
+    [draft]
+  );
+
+  const applyVoiceToReport = (parsed: Record<string, unknown>) => {
+    if (!draft) return;
+    let filledCount = 0;
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const next: LabReport = JSON.parse(JSON.stringify(prev));
+      if (typeof parsed.patientName === 'string' && parsed.patientName.trim()) {
+        next.patientName = parsed.patientName.trim();
+      }
+      if (typeof parsed.age === 'number' && parsed.age > 0) {
+        next.age = Math.round(parsed.age);
+      }
+      if (parsed.sex === 'Male' || parsed.sex === 'Female' || parsed.sex === 'Other') {
+        next.sex = parsed.sex;
+      }
+      if (typeof parsed.remarks === 'string' && parsed.remarks.trim()) {
+        next.remarks = parsed.remarks.trim();
+      }
+      if (typeof parsed.verifiedBy === 'string' && parsed.verifiedBy.trim()) {
+        next.verifiedBy = parsed.verifiedBy.trim();
+      }
+      if (Array.isArray(parsed.results)) {
+        for (const r of parsed.results) {
+          const item = r as { paramName?: string; value?: string; flag?: string };
+          const pName = (item.paramName ?? '').toLowerCase().trim();
+          const val = String(item.value ?? '').trim();
+          if (!pName || !val) continue;
+          for (const sec of next.tests) {
+            const target = sec.results.find(
+              (x) =>
+                x.name.toLowerCase() === pName ||
+                x.name.toLowerCase().includes(pName) ||
+                pName.includes(x.name.toLowerCase())
+            );
+            if (target) {
+              target.value = val;
+              if (
+                item.flag === 'Normal' ||
+                item.flag === 'Low' ||
+                item.flag === 'High' ||
+                item.flag === 'Abnormal'
+              ) {
+                target.flag = item.flag;
+              } else {
+                target.flag = evaluateResultFlag(val, target.lowNormal, target.highNormal);
+              }
+              filledCount++;
+              break;
+            }
+          }
+        }
+      }
+      return next;
+    });
+    setIsDirty(true);
+    showToast(
+      typeof parsed.summary === 'string'
+        ? parsed.summary
+        : `Voice AI filled ${filledCount} parameter(s). Click Save Results to save.`
+    );
+  };
+
   const handleSaveDraft = (status: 'Draft' | 'Verified', printAfter = false) => {
     if (!draft) return;
     const ts = nowTimestamp();
@@ -581,68 +670,91 @@ export const LabReportsPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {filteredReports.map((rpt) => {
-                  const abnormalCount = rpt.tests.reduce(
-                    (acc, t) => acc + t.results.filter((x) => x.flag === 'High' || x.flag === 'Low' || x.flag === 'Abnormal').length,
-                    0
-                  );
-                  return (
-                    <tr key={rpt.id} className="hover:bg-[#F8FAFC]">
-                      <td className="py-3 px-4 font-mono text-[12px] font-semibold text-[#0C4A6E] whitespace-nowrap">
-                        {rpt.reportNo}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <p className="font-mono text-[12px] text-[#1E293B]">{rpt.billNo}</p>
-                        <p className="font-mono text-[11px] text-[#627188]">{rpt.sampleId}</p>
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <p className="text-[13px] font-semibold text-[#1E293B]">{rpt.patientName}</p>
-                        <p className="font-mono text-[11px] text-[#627188]">{rpt.uhid} · {rpt.age}Y / {rpt.sex[0]}</p>
-                      </td>
-                      <td className="py-3 px-4 text-[12px] text-[#475569]">
-                        <p className="font-medium text-[#1E293B]">
-                          {rpt.tests.map((t) => t.testCode.replace('LAB-', '')).join(', ')}
-                        </p>
-                        {abnormalCount > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[#9F1239] mt-0.5">
-                            <AlertTriangle className="w-3 h-3" />
-                            {abnormalCount} out-of-range
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-[12px] text-[#475569] whitespace-nowrap">{rpt.reportedAt}</td>
-                      <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={rpt.status} /></td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              openLabReport(rpt.id);
-                              setEditorMode('edit');
-                              setMainTab('Report Editor & Print');
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#CBD5E1] text-[12px] font-medium text-[#0C4A6E] hover:bg-[#E0F2FE] cursor-pointer"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>Open</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              openLabReport(rpt.id);
-                              setEditorMode('preview');
-                              setMainTab('Report Editor & Print');
-                            }}
-                            aria-label={`Print ${rpt.reportNo}`}
-                            className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0C4A6E] cursor-pointer"
-                          >
-                            <Printer className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {filteredReports.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 px-4 text-center">
+                      <p className="text-[14px] font-semibold text-[#1E293B]">No lab reports yet</p>
+                      <p className="text-[12px] text-[#627188] mt-1">
+                        Generate a patient report from a test template or a new lab bill to start entering results.
+                      </p>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredReports.map((rpt) => {
+                    const abnormalCount = rpt.tests.reduce(
+                      (acc, t) => acc + t.results.filter((x) => x.flag === 'High' || x.flag === 'Low' || x.flag === 'Abnormal').length,
+                      0
+                    );
+                    return (
+                      <tr key={rpt.id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-3 px-4 font-mono text-[12px] font-semibold text-[#0C4A6E] whitespace-nowrap">
+                          {rpt.reportNo}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <p className="font-mono text-[12px] text-[#1E293B]">{rpt.billNo}</p>
+                          <p className="font-mono text-[11px] text-[#627188]">{rpt.sampleId}</p>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <p className="text-[13px] font-semibold text-[#1E293B]">{rpt.patientName}</p>
+                          <p className="font-mono text-[11px] text-[#627188]">{rpt.uhid} · {rpt.age}Y / {rpt.sex[0]}</p>
+                        </td>
+                        <td className="py-3 px-4 text-[12px] text-[#475569]">
+                          <p className="font-medium text-[#1E293B]">
+                            {rpt.tests.map((t) => t.testCode.replace('LAB-', '')).join(', ')}
+                          </p>
+                          {abnormalCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[11px] text-[#9F1239] mt-0.5">
+                              <AlertTriangle className="w-3 h-3" />
+                              {abnormalCount} out-of-range
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-[12px] text-[#475569] whitespace-nowrap">{rpt.reportedAt}</td>
+                        <td className="py-3 px-4 whitespace-nowrap"><StatusLabel status={rpt.status} /></td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                openLabReport(rpt.id);
+                                setEditorMode('edit');
+                                setMainTab('Report Editor & Print');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#CBD5E1] text-[12px] font-medium text-[#0C4A6E] hover:bg-[#E0F2FE] cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                              <span>Open</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                openLabReport(rpt.id);
+                                setEditorMode('preview');
+                                setMainTab('Report Editor & Print');
+                              }}
+                              aria-label={`Print ${rpt.reportNo}`}
+                              className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0C4A6E] cursor-pointer"
+                            >
+                              <Printer className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                deleteLabReport(rpt.id);
+                                if (draft?.id === rpt.id) setDraft(null);
+                              }}
+                              title={`Delete ${rpt.reportNo}`}
+                              aria-label={`Delete report ${rpt.reportNo}`}
+                              className="p-1.5 rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
@@ -731,6 +843,15 @@ export const LabReportsPage: React.FC = () => {
                       className="flex-1 py-2 px-3 rounded-lg bg-[#0C4A6E] text-white text-[12px] font-semibold hover:bg-[#0F766E] transition-colors cursor-pointer whitespace-nowrap"
                     >
                       Generate Report
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteTest(t.id)}
+                      title={`Delete template ${t.code}`}
+                      aria-label={`Delete template ${t.code}`}
+                      className="p-2 rounded-lg border border-[#FECDD3] text-[#9F1239] hover:bg-[#FFF1F2] cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </article>
@@ -1020,7 +1141,17 @@ export const LabReportsPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[12px] font-medium text-[#475569] mb-1">Clinical Interpretation / Guideline Note</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[12px] font-medium text-[#475569]">Clinical Interpretation / Guideline Note</label>
+                <OfflineAutocorrectButton
+                  value={bInterpretation}
+                  extraVocab={extraVocab}
+                  onCorrected={(corrected, count) => {
+                    setBInterpretation(corrected);
+                    showToast(count > 0 ? `Offline library fixed ${count} word(s).` : 'No spelling issues found.', 'info');
+                  }}
+                />
+              </div>
               <textarea
                 rows={2}
                 value={bInterpretation}
@@ -1038,6 +1169,19 @@ export const LabReportsPage: React.FC = () => {
                 {bParams.filter((p) => p.name.trim()).length} parameter(s)
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {bEditingId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      deleteTest(bEditingId);
+                      loadTemplateIntoBuilder(undefined);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-[#FECDD3] text-[#9F1239] text-[13px] font-semibold hover:bg-[#FFF1F2] cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Delete Template</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleSaveTemplatePage(false)}
@@ -1109,6 +1253,18 @@ export const LabReportsPage: React.FC = () => {
                   </span>
                 )
               )}
+              <VoiceAssistantButton
+                mode="lab-report"
+                label="Voice AI"
+                compact
+                context={reportVoiceContext}
+                extraVocab={extraVocab}
+                examples={[
+                  'Hemoglobin 13.4, WBC 7600, Platelets 2.5 lakh, remarks correlate clinically',
+                  'Fasting glucose 112 high, HbA1c 6.4 borderline, repeat in 3 months',
+                ]}
+                onApply={applyVoiceToReport}
+              />
               <button
                 type="button"
                 onClick={() => handleSaveDraft('Draft')}
@@ -1132,6 +1288,20 @@ export const LabReportsPage: React.FC = () => {
               >
                 <Printer className="w-4 h-4" />
                 <span>Save &amp; Print</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteLabReport(draft.id);
+                  setDraft(null);
+                  setMainTab('Lab Report Register');
+                }}
+                title="Delete this report"
+                aria-label="Delete report"
+                className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-white border border-[#FECDD3] text-[#9F1239] text-[12px] font-semibold hover:bg-[#FFF1F2] cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Delete</span>
               </button>
             </div>
           </section>
@@ -1311,7 +1481,17 @@ export const LabReportsPage: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
-                  <label className="block text-[12px] font-medium text-[#475569] mb-1">Clinical Remarks / Impression</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[12px] font-medium text-[#475569]">Clinical Remarks / Impression</label>
+                    <OfflineAutocorrectButton
+                      value={draft.remarks ?? ''}
+                      extraVocab={extraVocab}
+                      onCorrected={(corrected, count) => {
+                        updateDraftField({ remarks: corrected });
+                        showToast(count > 0 ? `Offline library fixed ${count} word(s).` : 'No spelling issues found.', 'info');
+                      }}
+                    />
+                  </div>
                   <textarea
                     rows={3}
                     value={draft.remarks ?? ''}
@@ -1340,6 +1520,17 @@ export const LabReportsPage: React.FC = () => {
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  <VoiceAssistantButton
+                    mode="lab-report"
+                    label="Voice AI"
+                    context={reportVoiceContext}
+                    extraVocab={extraVocab}
+                    examples={[
+                      'Hemoglobin 13.4, WBC 7600, Platelets 2.5 lakh',
+                      'Remarks mild anemia suggested clinical correlation',
+                    ]}
+                    onApply={applyVoiceToReport}
+                  />
                   <button
                     type="button"
                     onClick={() => handleSaveDraft('Draft')}
@@ -1500,6 +1691,31 @@ export const LabReportsPage: React.FC = () => {
             </article>
           )}
         </div>
+      )}
+
+      {mainTab === 'Report Editor & Print' && !draft && (
+        <section className="max-w-xl w-full mx-auto bg-white border border-[#E2E8F0] rounded-[10px] p-10 text-center clinical-shadow space-y-3">
+          <h2 className="text-[16px] font-semibold text-[#1E293B]">No Report Selected</h2>
+          <p className="text-[13px] text-[#627188]">
+            Create a new patient report from any Indian-guideline test template or open an existing report from the Register.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setMainTab('Basic Test Templates')}
+              className="px-4 py-2 rounded-lg bg-[#0C4A6E] text-white text-[13px] font-semibold hover:bg-[#0F766E] cursor-pointer"
+            >
+              Browse Test Templates
+            </button>
+            <button
+              type="button"
+              onClick={() => setMainTab('Lab Report Register')}
+              className="px-4 py-2 rounded-lg bg-white border border-[#CBD5E1] text-[#1E293B] text-[13px] font-semibold hover:bg-[#F8FAFC] cursor-pointer"
+            >
+              View Register
+            </button>
+          </div>
+        </section>
       )}
 
       {/* Generate Basic Report Modal */}

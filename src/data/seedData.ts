@@ -15,6 +15,7 @@ import type {
   SupplierMaster,
   VoucherEntry,
 } from '../types/lab';
+import { ICMR_EXTRA_TESTS } from './icmrExtraTests';
 
 export const initialHospitalProfile: HospitalProfile = {
   name: 'GURUMURTHY MULTISPECIALITY HOSPITAL',
@@ -30,13 +31,13 @@ export const initialHospitalProfile: HospitalProfile = {
 
 export const initialBillSeries: BillSeriesConfig = {
   labBillPrefix: 'GMH-LB-',
-  labBillNextNo: 26144,
+  labBillNextNo: 1001,
   samplePrefix: 'SMP-',
-  sampleNextNo: 26144,
+  sampleNextNo: 1001,
   poPrefix: 'PO-26-',
-  poNextNo: 109,
+  poNextNo: 101,
   voucherPrefix: 'VCH-26-',
-  voucherNextNo: 512,
+  voucherNextNo: 101,
 };
 
 export const initialDepartments: DepartmentMaster[] = [
@@ -63,6 +64,7 @@ export const initialTests: LabTestMaster[] = [
   { id: 't-12', code: 'LAB-URI', name: 'Urine Complete Examination', section: 'Clinical Pathology', sampleType: 'Urine', tat: '1 hr', opRate: 220, ipRate: 260, gstPercent: 0, active: true },
   { id: 't-13', code: 'LAB-FBS', name: 'Glucose Fasting & Post-Prandial', section: 'Biochemistry', sampleType: 'Fluoride Plasma', tat: '2 hrs', opRate: 240, ipRate: 280, gstPercent: 0, active: true },
   { id: 't-14', code: 'LAB-DDIM', name: 'D-Dimer Quantitative', section: 'Hematology', sampleType: 'Citrated Plasma', tat: '2 hrs', opRate: 1650, ipRate: 1850, gstPercent: 0, active: true },
+  ...ICMR_EXTRA_TESTS,
 ];
 
 export const initialDoctors: DoctorMaster[] = [
@@ -309,14 +311,14 @@ export const initialBills: LabBill[] = [
 ];
 
 export const initialInventory: InventoryItem[] = [
-  { id: 'inv-1', code: 'LAB-KIT-104', name: 'Troponin-I Rapid Cassette (25T)', category: 'Immunoassay Kits', hsnCode: '38220090', gstPercent: 12, batchNo: 'LOT-8841-A', expiryDate: '2027-01-12', supplier: 'Roche Diagnostics India', unit: 'Kit', reorderLevel: 8, opening: 20, purchased: 10, issued: 24, returned: 0, adjusted: 0, current: 6, unitValue: 4250, testsPerUnit: 25, usagePerTest: 1, usageUnit: 'Cassette', linkedTestCode: 'LAB-TROP' },
-  { id: 'inv-2', code: 'LAB-RGT-209', name: 'CBC Diluent 20L Cellpack', category: 'Hematology Reagents', hsnCode: '38220019', gstPercent: 12, batchNo: 'LOT-4420-C', expiryDate: '2027-06-18', supplier: 'Sysmex India', unit: 'Can', reorderLevel: 4, opening: 6, purchased: 4, issued: 8, returned: 0, adjusted: -1, current: 1, unitValue: 8900, testsPerUnit: 1000, usagePerTest: 20, usageUnit: 'mL', linkedTestCode: 'LAB-CBC' },
-  { id: 'inv-3', code: 'LAB-KIT-318', name: 'HbA1c Cartridge Pack (50T)', category: 'Biochemistry Kits', hsnCode: '38220019', gstPercent: 12, batchNo: 'LOT-9102-B', expiryDate: '2027-09-22', supplier: 'Bio-Rad Labs', unit: 'Pack', reorderLevel: 5, opening: 12, purchased: 5, issued: 14, returned: 0, adjusted: 0, current: 3, unitValue: 11400, testsPerUnit: 50, usagePerTest: 1, usageUnit: 'Cartridge', linkedTestCode: 'LAB-HBA1C' },
-  { id: 'inv-4', code: 'LAB-RGT-412', name: 'Creatinine Enzymatic Reagent', category: 'Biochemistry Reagents', hsnCode: '38220019', gstPercent: 12, batchNo: 'LOT-7731-M', expiryDate: '2027-08-08', supplier: 'Meril Life', unit: 'Bottle', reorderLevel: 6, opening: 14, purchased: 12, issued: 8, returned: 0, adjusted: 0, current: 18, unitValue: 3600, testsPerUnit: 400, usagePerTest: 250, usageUnit: 'µL', linkedTestCode: 'LAB-RFT' },
-  { id: 'inv-5', code: 'LAB-CON-501', name: 'EDTA K3 Vacutainer Tubes (100s)', category: 'Consumables', hsnCode: '90183100', gstPercent: 12, batchNo: 'LOT-2204-E', expiryDate: '2028-02-14', supplier: 'BD Medical Supplies', unit: 'Box', reorderLevel: 15, opening: 30, purchased: 25, issued: 22, returned: 0, adjusted: 0, current: 33, unitValue: 680, testsPerUnit: 100, usagePerTest: 1, usageUnit: 'Tube', linkedTestCode: 'LAB-CBC' },
-  { id: 'inv-6', code: 'LAB-KIT-602', name: 'TSH CLIA Reagent Pack (100T)', category: 'Immunoassay Kits', hsnCode: '38220090', gstPercent: 12, batchNo: 'LOT-5519-S', expiryDate: '2027-01-20', supplier: 'Roche Diagnostics India', unit: 'Pack', reorderLevel: 4, opening: 9, purchased: 4, issued: 10, returned: 0, adjusted: 0, current: 3, unitValue: 12800, testsPerUnit: 100, usagePerTest: 1, usageUnit: 'Test', linkedTestCode: 'LAB-TFT' },
-  { id: 'inv-7', code: 'LAB-CON-714', name: 'Micropipette Filter Tips 200uL (1000s)', category: 'Plasticware', hsnCode: '39269099', gstPercent: 18, batchNo: 'LOT-1190-T', expiryDate: '2029-11-30', supplier: 'Meril Life', unit: 'Pack', reorderLevel: 10, opening: 22, purchased: 15, issued: 14, returned: 0, adjusted: 0, current: 23, unitValue: 540, testsPerUnit: 500, usagePerTest: 2, usageUnit: 'Tips', linkedTestCode: 'LAB-LIP' },
-  { id: 'inv-8', code: 'LAB-RGT-822', name: 'SGOT / AST IFCC Liquid Reagent', category: 'Biochemistry Reagents', hsnCode: '38220019', gstPercent: 12, batchNo: 'LOT-6612-B', expiryDate: '2027-10-05', supplier: 'Bio-Rad Labs', unit: 'Bottle', reorderLevel: 5, opening: 10, purchased: 6, issued: 12, returned: 0, adjusted: 0, current: 4, unitValue: 2950, testsPerUnit: 350, usagePerTest: 200, usageUnit: 'µL', linkedTestCode: 'LAB-LFT' },
+  { id: 'inv-1', code: 'LAB-KIT-104', name: 'Troponin-I Rapid Cassette (25T)', category: 'Immunoassay Kits', hsnCode: '38220090', gstPercent: 12, batchNo: '', expiryDate: '2027-01-12', supplier: 'Roche Diagnostics India', unit: 'Kit', reorderLevel: 8, opening: 0, purchased: 0, issued: 0, returned: 0, adjusted: 0, current: 0, unitValue: 4250, testsPerUnit: 25, usagePerTest: 1, usageUnit: 'Cassette', linkedTestCode: 'LAB-TROP' },
+  { id: 'inv-2', code: 'LAB-RGT-209', name: 'CBC Diluent 20L Cellpack', category: 'Hematology Reagents', hsnCode: '38220019', gstPercent: 12, batchNo: '', expiryDate: '2027-06-18', supplier: 'Sysmex India', unit: 'Can', reorderLevel: 4, opening: 0, purchased: 0, issued: 0, returned: 0, adjusted: 0, current: 0, unitValue: 8900, testsPerUnit: 1000, usagePerTest: 20, usageUnit: 'mL', linkedTestCode: 'LAB-CBC' },
+  { id: 'inv-3', code: 'LAB-KIT-318', name: 'HbA1c Cartridge Pack (50T)', category: 'Biochemistry Kits', hsnCode: '38220019', gstPercent: 12, batchNo: '', expiryDate: '2027-09-22', supplier: 'Bio-Rad Labs', unit: 'Pack', reorderLevel: 5, opening: 0, purchased: 0, issued: 0, returned: 0, adjusted: 0, current: 0, unitValue: 11400, testsPerUnit: 50, usagePerTest: 1, usageUnit: 'Cartridge', linkedTestCode: 'LAB-HBA1C' },
+  { id: 'inv-4', code: 'LAB-RGT-412', name: 'Creatinine Enzymatic Reagent', category: 'Biochemistry Reagents', hsnCode: '38220019', gstPercent: 12, batchNo: '', expiryDate: '2027-08-08', supplier: 'Meril Life', unit: 'Bottle', reorderLevel: 6, opening: 0, purchased: 0, issued: 0, returned: 0, adjusted: 0, current: 0, unitValue: 3600, testsPerUnit: 400, usagePerTest: 250, usageUnit: 'µL', linkedTestCode: 'LAB-RFT' },
+  { id: 'inv-5', code: 'LAB-CON-501', name: 'EDTA K3 Vacutainer Tubes (100s)', category: 'Consumables', hsnCode: '90183100', gstPercent: 12, batchNo: '', expiryDate: '2028-02-14', supplier: 'BD Medical Supplies', unit: 'Box', reorderLevel: 15, opening: 0, purchased: 0, issued: 0, returned: 0, adjusted: 0, current: 0, unitValue: 680, testsPerUnit: 100, usagePerTest: 1, usageUnit: 'Tube', linkedTestCode: 'LAB-CBC' },
+  { id: 'inv-6', code: 'LAB-KIT-602', name: 'TSH CLIA Reagent Pack (100T)', category: 'Immunoassay Kits', hsnCode: '38220090', gstPercent: 12, batchNo: '', expiryDate: '2027-01-20', supplier: 'Roche Diagnostics India', unit: 'Pack', reorderLevel: 4, opening: 0, purchased: 0, issued: 0, returned: 0, adjusted: 0, current: 0, unitValue: 12800, testsPerUnit: 100, usagePerTest: 1, usageUnit: 'Test', linkedTestCode: 'LAB-TFT' },
+  { id: 'inv-7', code: 'LAB-CON-714', name: 'Micropipette Filter Tips 200uL (1000s)', category: 'Plasticware', hsnCode: '39269099', gstPercent: 18, batchNo: '', expiryDate: '2029-11-30', supplier: 'Meril Life', unit: 'Pack', reorderLevel: 10, opening: 0, purchased: 0, issued: 0, returned: 0, adjusted: 0, current: 0, unitValue: 540, testsPerUnit: 500, usagePerTest: 2, usageUnit: 'Tips', linkedTestCode: 'LAB-LIP' },
+  { id: 'inv-8', code: 'LAB-RGT-822', name: 'SGOT / AST IFCC Liquid Reagent', category: 'Biochemistry Reagents', hsnCode: '38220019', gstPercent: 12, batchNo: '', expiryDate: '2027-10-05', supplier: 'Bio-Rad Labs', unit: 'Bottle', reorderLevel: 5, opening: 0, purchased: 0, issued: 0, returned: 0, adjusted: 0, current: 0, unitValue: 2950, testsPerUnit: 350, usagePerTest: 200, usageUnit: 'µL', linkedTestCode: 'LAB-LFT' },
 ];
 
 export const initialPurchaseOrders: PurchaseOrder[] = [
@@ -360,6 +362,7 @@ export const initialStaffUsers: StaffUser[] = [
 ];
 
 export const initialRolePermissions: RolePermission[] = [
+  { role: 'Developer', billing: true, inventory: true, accounts: true, reports: true, masters: true, admin: true },
   { role: 'Super Admin', billing: true, inventory: true, accounts: true, reports: true, masters: true, admin: true },
   { role: 'Billing Lead', billing: true, inventory: false, accounts: true, reports: true, masters: false, admin: false },
   { role: 'Lab Tech', billing: false, inventory: true, accounts: false, reports: true, masters: false, admin: false },

@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Download, FileText, FlaskConical, Plus, Printer, Search, Wallet, Clock } from 'lucide-react';
+import { AlertTriangle, Download, Edit3, FileText, FlaskConical, Plus, Printer, Search, Trash2, Wallet, Clock } from 'lucide-react';
 import { useLabSuite } from '../context/LabSuiteContext';
 import { computeStockStatus, exportToCSV, formatINR } from '../utils/format';
-import { KpiCard, StatusLabel, VisitBadge } from '../components/ui/CommonUI';
+import { EmptyState, KpiCard, StatusLabel, VisitBadge } from '../components/ui/CommonUI';
 
 export const OverviewPage: React.FC = () => {
-  const { bills, inventory, navigate, openReceipt, createReportFromBill, showToast } = useLabSuite();
+  const { bills, inventory, navigate, openReceipt, openEditBill, createReportFromBill, deleteBill, showToast } = useLabSuite();
   const [filter, setFilter] = useState<'All' | 'Paid' | 'Pending' | 'Overdue'>('All');
   const [query, setQuery] = useState('');
 
@@ -163,49 +163,80 @@ export const OverviewPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
-                {filteredBills.map((bill) => (
-                  <tr key={bill.id} className="hover:bg-[#F8FAFC]">
-                    <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{bill.billNo}</td>
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[13px] font-semibold text-[#1E293B]">{bill.patientName}</span>
-                        <VisitBadge type={bill.visitType} />
-                      </div>
-                      <p className="font-mono text-[11px] text-[#627188]">{bill.uhid} · {bill.dateTime}</p>
-                    </td>
-                    <td className="py-3 px-4 text-[12px] text-[#475569]">
-                      {bill.items.map((i) => i.code.replace('LAB-', '')).join(', ')}
-                    </td>
-                    <td className="py-3 px-4 text-[13px] font-semibold text-right tabular-nums whitespace-nowrap">
-                      {formatINR(bill.netAmount)}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <StatusLabel status={bill.status} />
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => createReportFromBill(bill.id)}
-                          className="p-1.5 rounded-lg text-[#0F766E] hover:bg-[#CCFBF1]/70 cursor-pointer"
-                          title="Open / Generate Lab Report"
-                          aria-label={`Open lab report for ${bill.billNo}`}
-                        >
-                          <FileText className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openReceipt(bill.id)}
-                          className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0C4A6E] cursor-pointer"
-                          title="Print Receipt"
-                          aria-label={`Print receipt ${bill.billNo}`}
-                        >
-                          <Printer className="w-4 h-4" />
-                        </button>
-                      </div>
+                {filteredBills.length === 0 ? (
+                  <tr>
+                    <td colSpan={6}>
+                      <EmptyState
+                        title="No lab invoices found"
+                        description="Patient billing history is empty. Create a new bill to populate the shift ledger."
+                        actionLabel="New Lab Bill"
+                        onAction={() => navigate('new-bill')}
+                      />
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredBills.map((bill) => (
+                    <tr key={bill.id} className="hover:bg-[#F8FAFC]">
+                      <td className="py-3 px-4 font-mono text-[12px] text-[#0C4A6E] whitespace-nowrap">{bill.billNo}</td>
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[13px] font-semibold text-[#1E293B]">{bill.patientName}</span>
+                          <VisitBadge type={bill.visitType} />
+                        </div>
+                        <p className="font-mono text-[11px] text-[#627188]">{bill.uhid} · {bill.dateTime}</p>
+                      </td>
+                      <td className="py-3 px-4 text-[12px] text-[#475569]">
+                        {bill.items.map((i) => i.code.replace('LAB-', '')).join(', ')}
+                      </td>
+                      <td className="py-3 px-4 text-[13px] font-semibold text-right tabular-nums whitespace-nowrap">
+                        {formatINR(bill.netAmount)}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <StatusLabel status={bill.status} />
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => createReportFromBill(bill.id)}
+                            className="p-1.5 rounded-lg text-[#0F766E] hover:bg-[#CCFBF1]/70 cursor-pointer"
+                            title="Open / Generate Lab Report"
+                            aria-label={`Open lab report for ${bill.billNo}`}
+                          >
+                            <FileText className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditBill(bill.id)}
+                            className="p-1.5 rounded-lg text-[#0C4A6E] hover:bg-[#E0F2FE] cursor-pointer"
+                            title="Edit Bill"
+                            aria-label={`Edit bill ${bill.billNo}`}
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openReceipt(bill.id)}
+                            className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0C4A6E] cursor-pointer"
+                            title="Print Receipt"
+                            aria-label={`Print receipt ${bill.billNo}`}
+                          >
+                            <Printer className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteBill(bill.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                            title="Delete Bill"
+                            aria-label={`Delete bill ${bill.billNo}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

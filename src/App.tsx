@@ -21,8 +21,10 @@ import { OperationalReportsPage } from './pages/OperationalReportsPage';
 import { MastersPage } from './pages/MastersPage';
 import { AdminPage } from './pages/AdminPage';
 
+import { LoginPage } from './pages/LoginPage';
+
 const LabSuiteShell: React.FC = () => {
-  const { activeRoute, hospitalProfile, currentUser, navigate, showToast } = useLabSuite();
+  const { activeRoute, hospitalProfile, currentUser, authSession, signOutSession } = useLabSuite();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -30,6 +32,7 @@ const LabSuiteShell: React.FC = () => {
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   useEffect(() => {
+    if (!authSession) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -41,7 +44,16 @@ const LabSuiteShell: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [authSession]);
+
+  if (!authSession) {
+    return (
+      <>
+        <LoginPage />
+        <ToastBanner />
+      </>
+    );
+  }
 
   const renderPage = () => {
     switch (activeRoute) {
@@ -124,7 +136,7 @@ const LabSuiteShell: React.FC = () => {
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-[16px] font-semibold text-slate-900">Hospital IT & Lab Support</h2>
+                  <h2 className="text-[16px] font-semibold text-slate-900">Hospital IT &amp; Lab Support</h2>
                   <p className="text-[12px] text-slate-500">24x7 diagnostic suite helpdesk</p>
                 </div>
               </div>
@@ -168,14 +180,14 @@ const LabSuiteShell: React.FC = () => {
         </div>
       )}
 
-      {/* Lock Session Dialog */}
+      {/* Sign Out Dialog */}
       {logoutOpen && (
         <div className="no-print fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6">
-            <h2 className="text-[16px] font-semibold text-slate-900 mb-1">End Desk Session?</h2>
+            <h2 className="text-[16px] font-semibold text-slate-900 mb-1">Sign out of Lab Suite?</h2>
             <p className="text-[13px] text-slate-600 mb-5">
-              All billed receipts, stock adjustments, and vouchers are saved locally. You are currently signed in as{' '}
-              <span className="font-mono text-[#0C4A6E]">{currentUser}</span>.
+              All saved lab reports, bills, and master data are kept safe. You are signed in as{' '}
+              <span className="font-mono text-[#0C4A6E]">{currentUser}</span> ({authSession.role}).
             </p>
             <div className="flex justify-end gap-2">
               <button
@@ -189,12 +201,11 @@ const LabSuiteShell: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setLogoutOpen(false);
-                  navigate('dashboard');
-                  showToast('Shift session locked and checkpointed.', 'info');
+                  void signOutSession();
                 }}
                 className="px-4 py-2 rounded-lg bg-[#BE123C] text-white text-[13px] font-medium hover:bg-[#9F1239] cursor-pointer"
               >
-                Lock Session
+                Sign Out
               </button>
             </div>
           </div>

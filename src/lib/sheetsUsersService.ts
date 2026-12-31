@@ -1,4 +1,4 @@
-import type { SheetUserProfile, UserRole } from '../types/lab';
+import type { SheetUserProfile, SheetUserStatus, UserRole } from '../types/lab';
 import { sanitizeSheetCell } from './crypto';
 
 export class AuthExpiredError extends Error {
@@ -21,6 +21,11 @@ export const USER_SHEET_HEADERS = [
   'Status',
   'CreatedAt',
   'LastLogin',
+  'ApprovedBy',
+  'Notes',
+  'Locked',
+  'LockReason',
+  'SubscriptionEndDate',
 ];
 
 const SHEETS_BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -106,7 +111,7 @@ export async function createUsersSpreadsheet(
     }),
   });
   const sheetTitle = created.sheets?.[0]?.properties?.title ?? 'UserProfiles';
-  const headerRange = encodeURIComponent(`${sheetTitle}!A1:L1`);
+  const headerRange = encodeURIComponent(`${sheetTitle}!A1:Q1`);
   await sheetsRequest(
     `${SHEETS_BASE}/${encodeURIComponent(created.spreadsheetId)}/values/${headerRange}?valueInputOption=RAW`,
     token,
@@ -127,12 +132,13 @@ export async function ensureHeadersPresent(
   spreadsheetId: string,
   sheetTitle: string
 ): Promise<void> {
-  const range = encodeURIComponent(`${sheetTitle}!A1:L1`);
+  const range = encodeURIComponent(`${sheetTitle}!A1:Q1`);
   const existing = await sheetsRequest<{ values?: string[][] }>(
     `${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}/values/${range}`,
     token
   );
-  if (!existing.values || existing.values.length === 0 || existing.values[0].length === 0) {
+  const firstRow = existing.values?.[0] ?? [];
+  if (firstRow.length < USER_SHEET_HEADERS.length) {
     await sheetsRequest(
       `${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}/values/${range}?valueInputOption=RAW`,
       token,
@@ -145,6 +151,7 @@ export async function ensureHeadersPresent(
 }
 
 const VALID_ROLES: UserRole[] = [
+  'Developer',
   'Super Admin',
   'Billing Lead',
   'Lab Tech',
@@ -152,9 +159,16 @@ const VALID_ROLES: UserRole[] = [
   'Pharmacist / Store',
 ];
 
+function parseStatus(raw: string | undefined): SheetUserStatus {
+  const s = (raw ?? 'Active').trim().toLowerCase();
+  if (s === 'pending' || s === 'pending approval') return 'Pending';
+  if (s === 'rejected') return 'Rejected';
+  if (s === 'inactive') return 'Inactive';
+  return 'Active';
+}
+
 function rowToProfile(row: string[], rowIndex: number): SheetUserProfile {
   const roleCandidate = (row[4] ?? 'Lab Tech') as UserRole;
-  const statusCandidate = (row[9] ?? 'Active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active';
   return {
     rowIndex,
     userId: row[0] ?? `USR-${rowIndex}`,
@@ -166,9 +180,14 @@ function rowToProfile(row: string[], rowIndex: number): SheetUserProfile {
     phone: row[6] ?? '',
     passwordHash: row[7] ?? '',
     passwordSalt: row[8] ?? '',
-    status: statusCandidate,
+    status: parseStatus(row[9]),
     createdAt: row[10] ?? '',
     lastLogin: row[11] ?? '',
+    approvedBy: row[12] ?? '',
+    notes: row[13] ?? '',
+    locked: String(row[14] ?? '').trim().toLowerCase() === 'true' || String(row[14] ?? '').trim().toLowerCase() === 'yes' || String(row[14] ?? '').trim().toLowerCase() === 'locked',
+    lockReason: row[15] ?? '',
+    subscriptionEndDate: (row[16] ?? '').trim(),
   };
 }
 
@@ -186,6 +205,11 @@ function profileToRow(p: Omit<SheetUserProfile, 'rowIndex'>): string[] {
     sanitizeSheetCell(p.status),
     sanitizeSheetCell(p.createdAt),
     sanitizeSheetCell(p.lastLogin),
+    sanitizeSheetCell(p.approvedBy ?? ''),
+    sanitizeSheetCell(p.notes ?? ''),
+    p.locked ? 'Locked' : 'Unlocked',
+    sanitizeSheetCell(p.lockReason ?? ''),
+    sanitizeSheetCell(p.subscriptionEndDate ?? ''),
   ];
 }
 
@@ -194,7 +218,7 @@ export async function fetchUserProfiles(
   spreadsheetId: string
 ): Promise<{ meta: SheetMeta; profiles: SheetUserProfile[] }> {
   const meta = await getSpreadsheetMeta(token, spreadsheetId);
-  const range = encodeURIComponent(`${meta.firstSheetTitle}!A2:L500`);
+  const range = encodeURIComponent(`${meta.firstSheetTitle}!A2:Q500`);
   const data = await sheetsRequest<{ values?: string[][] }>(
     `${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}/values/${range}`,
     token
@@ -213,7 +237,7 @@ export async function appendUserProfiles(
   profiles: Array<Omit<SheetUserProfile, 'rowIndex'>>
 ): Promise<void> {
   await ensureHeadersPresent(token, spreadsheetId, sheetTitle);
-  const range = encodeURIComponent(`${sheetTitle}!A:L`);
+  const range = encodeURIComponent(`${sheetTitle}!A:Q`);
   await sheetsRequest(
     `${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     token,
@@ -230,7 +254,8 @@ export async function updateUserProfileRow(
   sheetTitle: string,
   profile: SheetUserProfile
 ): Promise<void> {
-  const range = encodeURIComponent(`${sheetTitle}!A${profile.rowIndex}:L${profile.rowIndex}`);
+  await ensureHeadersPresent(token, spreadsheetId, sheetTitle);
+  const range = encodeURIComponent(`${sheetTitle}!A${profile.rowIndex}:Q${profile.rowIndex}`);
   await sheetsRequest(
     `${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}/values/${range}?valueInputOption=RAW`,
     token,
