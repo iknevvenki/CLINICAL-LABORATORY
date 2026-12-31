@@ -215,11 +215,11 @@ export function useNavSections(): NavSection[] {
         },
         {
           id: 'user-profiles',
-          label: 'User Access & Sheets',
+          label: 'User Access & Profiles',
           route: 'user-profiles',
           icon: <Users className="w-[18px] h-[18px]" />,
           section: 'Configuration',
-          description: 'Developer approvals & Google Sheets',
+          description: 'Users, roles & subscriptions',
           badgeCount: pendingUsersCount,
         },
         {

@@ -275,6 +275,8 @@ export interface StaffUser {
   lockedAt?: string;
   subscriptionEndDate?: string; // ISO YYYY-MM-DD
   lastNotifiedAt?: string;
+  loginCount?: number;
+  passwordUpdatedAt?: string;
 }
 
 export interface RolePermission {
@@ -390,6 +392,8 @@ export interface SheetUserProfile {
   lockReason?: string;
   subscriptionEndDate?: string; // ISO YYYY-MM-DD
   lastNotifiedAt?: string;
+  passwordUpdatedAt?: string;
+  loginCount?: number;
 }
 
 export interface SubscriptionSettings {
@@ -422,4 +426,5 @@ export interface AuthSession {
   department: string;
   authProvider: 'google' | 'sheet' | 'local';
   isDeveloper: boolean;
+  phone?: string;
 }

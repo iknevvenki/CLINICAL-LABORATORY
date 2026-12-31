@@ -314,6 +314,11 @@ async function startServer() {
     }
   });
 
+  // Guarantee /api/* always returns JSON instead of SPA HTML fallback
+  app.all('/api/*', (_req, res) => {
+    res.status(404).json({ error: 'API route not found.' });
+  });
+
   // Mount Vite middleware in development, static dist files in production
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');

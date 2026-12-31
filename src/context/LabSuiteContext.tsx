@@ -56,8 +56,10 @@ import {
   initialQCSettings,
 } from '../data/qcSeedData';
 import { nowTimestamp, todayFormatted } from '../utils/format';
-import { googleLogout } from '../lib/googleAuth';
+import { getAccessToken, googleLogout } from '../lib/googleAuth';
+import { upsertUserProfileToSheet } from '../lib/sheetsUsersService';
 
+export const DEFAULT_TRIAL_DAYS = 15;
 const STORAGE_KEY = 'gmh_lab_suite_v26_18_state';
 const CLEAN_DATA_VERSION = 2;
 
@@ -142,6 +144,8 @@ export interface LocalAccountRecord {
   lockedAt?: string;
   subscriptionEndDate?: string; // ISO YYYY-MM-DD
   lastNotifiedAt?: string;
+  loginCount?: number;
+  passwordUpdatedAt?: string;
 }
 
 interface PersistedState {
@@ -168,6 +172,7 @@ interface PersistedState {
   localAccounts: LocalAccountRecord[];
   subscriptionSettings: SubscriptionSettings;
   subscriptionNotifications: SubscriptionNotification[];
+  totalLoginEvents: number;
 }
 
 function zeroInventoryQuantities(items: InventoryItem[]): InventoryItem[] {
@@ -224,6 +229,7 @@ function createCleanDefaultState(): PersistedState {
     localAccounts: [],
     subscriptionSettings: DEFAULT_SUBSCRIPTION_SETTINGS,
     subscriptionNotifications: [],
+    totalLoginEvents: 0,
   };
 }
 
@@ -282,6 +288,7 @@ function loadInitialState(): PersistedState {
           subscriptionNotifications: Array.isArray(parsed.subscriptionNotifications)
             ? parsed.subscriptionNotifications
             : [],
+          totalLoginEvents: typeof parsed.totalLoginEvents === 'number' ? parsed.totalLoginEvents : 0,
         };
       }
 
@@ -315,6 +322,7 @@ function loadInitialState(): PersistedState {
         subscriptionNotifications: Array.isArray(parsed.subscriptionNotifications)
           ? parsed.subscriptionNotifications
           : [],
+        totalLoginEvents: typeof parsed.totalLoginEvents === 'number' ? parsed.totalLoginEvents : 0,
       };
     }
   } catch {
@@ -342,6 +350,14 @@ interface LabSuiteContextValue extends PersistedState {
   deleteLocalAccount: (userId: string) => void;
   markLocalAccountsSynced: (userIds: string[]) => void;
   syncFromSheetProfiles: (profiles: SheetUserProfile[]) => void;
+  recordUserLogin: (identity: { userId: string; email: string; username: string }) => void;
+  updateUserPassword: (
+    identifier: string,
+    passwordHash: string,
+    passwordSalt: string
+  ) => Promise<{ updatedLocal: boolean; updatedSheet: boolean }>;
+  syncAllUnsyncedToSheet: () => Promise<number>;
+  lastSheetSyncAt: string;
   updateSubscriptionSettings: (settings: SubscriptionSettings) => void;
   toggleUserLock: (userId: string, locked: boolean, reason?: string) => void;
   enforceAutoLockNow: () => number;
@@ -435,6 +451,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
   const [developerPreview, setDeveloperPreview] = useState<boolean>(false);
   const [currentUser, setCurrentUser] = useState<string>('guest');
+  const [lastSheetSyncAt, setLastSheetSyncAt] = useState<string>('');
 
   useEffect(() => {
     try {
@@ -489,28 +506,282 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     showToast('Signed out securely.', 'info');
   };
 
+  const pushRecordToSheetInBackground = async (record: LocalAccountRecord): Promise<boolean> => {
+    const token = getAccessToken();
+    const sheetId = state.sheetsSpreadsheetId;
+    if (!token || !sheetId) return false;
+    try {
+      await upsertUserProfileToSheet(token, sheetId, {
+        userId: record.userId,
+        username: record.username,
+        email: record.email,
+        fullName: record.fullName,
+        role: record.role,
+        department: record.department,
+        phone: record.phone,
+        passwordHash: record.passwordHash,
+        passwordSalt: record.passwordSalt,
+        status: record.status,
+        createdAt: record.createdAt,
+        lastLogin: record.lastLogin,
+        approvedBy: record.approvedBy ?? '',
+        notes: record.notes ?? '',
+        locked: Boolean(record.locked),
+        lockReason: record.lockReason ?? '',
+        subscriptionEndDate: record.subscriptionEndDate ?? '',
+        passwordUpdatedAt: record.passwordUpdatedAt ?? '',
+        loginCount: record.loginCount ?? 0,
+      });
+      setState((prev) => ({
+        ...prev,
+        localAccounts: prev.localAccounts.map((a) =>
+          a.userId === record.userId || a.email.toLowerCase() === record.email.toLowerCase()
+            ? { ...a, syncedToSheet: true }
+            : a
+        ),
+      }));
+      setLastSheetSyncAt(nowTimestamp());
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const syncAllUnsyncedToSheet = async (): Promise<number> => {
+    const token = getAccessToken();
+    const sheetId = state.sheetsSpreadsheetId;
+    if (!token || !sheetId) return 0;
+    const pending = state.localAccounts.filter((a) => !a.syncedToSheet);
+    if (pending.length === 0) return 0;
+    let syncedCount = 0;
+    for (const record of pending) {
+      const ok = await pushRecordToSheetInBackground(record);
+      if (ok) syncedCount += 1;
+    }
+    return syncedCount;
+  };
+
   const addLocalAccount = (record: LocalAccountRecord) => {
-    setState((prev) => ({
-      ...prev,
-      localAccounts: [record, ...prev.localAccounts.filter((a) => a.email.toLowerCase() !== record.email.toLowerCase())],
-      auditLogs: pushAudit(prev, 'Auth', 'User Registered', `${record.fullName} (${record.email}) — ${record.status}`),
-    }));
+    const withTrial: LocalAccountRecord = {
+      ...record,
+      subscriptionEndDate:
+        record.subscriptionEndDate ||
+        (record.role === 'Developer' ? '' : addDaysIso(undefined, DEFAULT_TRIAL_DAYS)),
+      loginCount: record.loginCount ?? 0,
+      passwordUpdatedAt: record.passwordUpdatedAt ?? record.createdAt,
+    };
+    setState((prev) => {
+      const nextStaff: StaffUser[] = [
+        {
+          id: withTrial.userId,
+          username: withTrial.username,
+          fullName: withTrial.fullName,
+          role: withTrial.role,
+          department: withTrial.department,
+          email: withTrial.email,
+          lastActive: withTrial.lastLogin || withTrial.status,
+          active: withTrial.status === 'Active',
+          locked: Boolean(withTrial.locked),
+          lockReason: withTrial.lockReason ?? '',
+          subscriptionEndDate: withTrial.subscriptionEndDate ?? '',
+          loginCount: withTrial.loginCount ?? 0,
+          passwordUpdatedAt: withTrial.passwordUpdatedAt,
+        },
+        ...prev.staffUsers.filter(
+          (u) => u.id !== withTrial.userId && u.email.toLowerCase() !== withTrial.email.toLowerCase()
+        ),
+      ];
+      return {
+        ...prev,
+        localAccounts: [
+          withTrial,
+          ...prev.localAccounts.filter((a) => a.email.toLowerCase() !== withTrial.email.toLowerCase()),
+        ],
+        staffUsers: nextStaff,
+        auditLogs: pushAudit(
+          prev,
+          'Auth',
+          'User Registered',
+          `${withTrial.fullName} (${withTrial.email}) — ${withTrial.status}${withTrial.subscriptionEndDate ? ` · Trial until ${withTrial.subscriptionEndDate}` : ''}`
+        ),
+      };
+    });
+    void pushRecordToSheetInBackground(withTrial);
   };
 
   const updateLocalAccount = (userId: string, patch: Partial<LocalAccountRecord>) => {
-    setState((prev) => ({
-      ...prev,
-      localAccounts: prev.localAccounts.map((a) => (a.userId === userId ? { ...a, ...patch } : a)),
-    }));
+    let updatedRecord: LocalAccountRecord | null = null;
+    setState((prev) => {
+      const targetEmail =
+        prev.localAccounts.find((a) => a.userId === userId)?.email?.toLowerCase() ??
+        prev.staffUsers.find((u) => u.id === userId)?.email?.toLowerCase() ??
+        patch.email?.toLowerCase() ??
+        '';
+      const nextLocal = prev.localAccounts.map((a) => {
+        const match =
+          a.userId === userId || (Boolean(targetEmail) && a.email.toLowerCase() === targetEmail);
+        if (!match) return a;
+        const merged: LocalAccountRecord = {
+          ...a,
+          ...patch,
+          syncedToSheet: patch.syncedToSheet ?? false,
+        };
+        updatedRecord = merged;
+        return merged;
+      });
+      const nextStaff = prev.staffUsers.map((u) => {
+        const match =
+          u.id === userId || (Boolean(targetEmail) && u.email.toLowerCase() === targetEmail);
+        if (!match) return u;
+        return {
+          ...u,
+          fullName: patch.fullName ?? u.fullName,
+          username: patch.username ?? u.username,
+          email: patch.email ?? u.email,
+          role: patch.role ?? u.role,
+          department: patch.department ?? u.department,
+          active: patch.status !== undefined ? patch.status === 'Active' : u.active,
+          locked: patch.locked !== undefined ? patch.locked : u.locked,
+          lockReason: patch.lockReason !== undefined ? patch.lockReason : u.lockReason,
+          subscriptionEndDate:
+            patch.subscriptionEndDate !== undefined ? patch.subscriptionEndDate : u.subscriptionEndDate,
+          lastActive: patch.lastLogin ?? u.lastActive,
+          loginCount: patch.loginCount ?? u.loginCount,
+          passwordUpdatedAt: patch.passwordUpdatedAt ?? u.passwordUpdatedAt,
+        };
+      });
+      return {
+        ...prev,
+        localAccounts: nextLocal,
+        staffUsers: nextStaff,
+      };
+    });
+    if (updatedRecord) {
+      void pushRecordToSheetInBackground(updatedRecord);
+    }
+  };
+
+  const recordUserLogin = (identity: { userId: string; email: string; username: string }) => {
+    const stamp = nowTimestamp();
+    const targetEmail = identity.email.toLowerCase();
+    let updatedRecord: LocalAccountRecord | null = null;
+    setState((prev) => {
+      const nextLocal = prev.localAccounts.map((a) => {
+        const match =
+          a.userId === identity.userId ||
+          (Boolean(targetEmail) && a.email.toLowerCase() === targetEmail) ||
+          a.username.toLowerCase() === identity.username.toLowerCase();
+        if (!match) return a;
+        const merged: LocalAccountRecord = {
+          ...a,
+          lastLogin: stamp,
+          loginCount: (a.loginCount ?? 0) + 1,
+          syncedToSheet: false,
+        };
+        updatedRecord = merged;
+        return merged;
+      });
+      const nextStaff = prev.staffUsers.map((u) => {
+        const match =
+          u.id === identity.userId ||
+          (Boolean(targetEmail) && u.email.toLowerCase() === targetEmail) ||
+          u.username.toLowerCase() === identity.username.toLowerCase();
+        if (!match) return u;
+        return {
+          ...u,
+          lastActive: stamp,
+          loginCount: (u.loginCount ?? 0) + 1,
+        };
+      });
+      return {
+        ...prev,
+        localAccounts: nextLocal,
+        staffUsers: nextStaff,
+        totalLoginEvents: (prev.totalLoginEvents ?? 0) + 1,
+        auditLogs: pushAudit(prev, 'Auth', 'User Signed In', `${identity.username} (${identity.email})`),
+      };
+    });
+    if (updatedRecord) {
+      void pushRecordToSheetInBackground(updatedRecord);
+    }
+  };
+
+  const updateUserPassword = async (
+    identifier: string,
+    passwordHash: string,
+    passwordSalt: string
+  ): Promise<{ updatedLocal: boolean; updatedSheet: boolean }> => {
+    const stamp = nowTimestamp();
+    let matchedLocal: LocalAccountRecord | null = null;
+
+    setState((prev) => {
+      const nextLocal = prev.localAccounts.map((a) => {
+        if (a.userId === identifier || matchesUserIdentifier(a, identifier)) {
+          const merged: LocalAccountRecord = {
+            ...a,
+            passwordHash,
+            passwordSalt,
+            passwordUpdatedAt: stamp,
+            syncedToSheet: false,
+          };
+          matchedLocal = merged;
+          return merged;
+        }
+        return a;
+      });
+      const nextStaff = prev.staffUsers.map((u) => {
+        if (u.id === identifier || matchesUserIdentifier(u, identifier)) {
+          return { ...u, passwordUpdatedAt: stamp };
+        }
+        return u;
+      });
+      return {
+        ...prev,
+        localAccounts: nextLocal,
+        staffUsers: nextStaff,
+        auditLogs: pushAudit(prev, 'Auth', 'Password Updated', `Updated password hash for ${identifier}`),
+      };
+    });
+
+    let updatedSheet = false;
+    const token = getAccessToken();
+    const sheetId = state.sheetsSpreadsheetId;
+    if (token && sheetId) {
+      const recordToPush: LocalAccountRecord = matchedLocal ?? {
+        userId: authSession?.userId || identifier,
+        username: authSession?.username || identifier,
+        email: authSession?.email || (identifier.includes('@') ? identifier : ''),
+        fullName: authSession?.fullName || identifier,
+        role: authSession?.role || 'Lab Tech',
+        department: authSession?.department || 'General',
+        phone: authSession?.phone || '',
+        passwordHash,
+        passwordSalt,
+        status: 'Active',
+        createdAt: stamp,
+        lastLogin: stamp,
+        passwordUpdatedAt: stamp,
+        syncedToSheet: false,
+      };
+      updatedSheet = await pushRecordToSheetInBackground(recordToPush);
+    }
+
+    return { updatedLocal: Boolean(matchedLocal), updatedSheet };
   };
 
   const deleteLocalAccount = (userId: string) => {
-    setState((prev) => ({
-      ...prev,
-      localAccounts: prev.localAccounts.filter((a) => a.userId !== userId),
-      auditLogs: pushAudit(prev, 'Auth', 'Removed Local User', `Deleted user ID ${userId}`),
-    }));
-    showToast('User removed from local queue.', 'info');
+    setState((prev) => {
+      const targetEmail = prev.localAccounts.find((a) => a.userId === userId)?.email?.toLowerCase();
+      return {
+        ...prev,
+        localAccounts: prev.localAccounts.filter((a) => a.userId !== userId),
+        staffUsers: prev.staffUsers.filter(
+          (u) => u.id !== userId && (!targetEmail || u.email.toLowerCase() !== targetEmail)
+        ),
+        auditLogs: pushAudit(prev, 'Auth', 'Removed Local User', `Deleted user ID ${userId}`),
+      };
+    });
+    showToast('User removed.', 'info');
   };
 
   const markLocalAccountsSynced = (userIds: string[]) => {
@@ -519,12 +790,16 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       localAccounts: prev.localAccounts.map((a) => (idSet.has(a.userId) ? { ...a, syncedToSheet: true } : a)),
     }));
+    setLastSheetSyncAt(nowTimestamp());
   };
 
   const syncFromSheetProfiles = (profiles: SheetUserProfile[]) => {
+    setLastSheetSyncAt(nowTimestamp());
     setState((prev) => {
       const sheetUsers: StaffUser[] = profiles.map((p) => {
-        const prevLocal = prev.staffUsers.find((u) => u.id === p.userId || u.email.toLowerCase() === p.email.toLowerCase());
+        const prevLocal = prev.localAccounts.find(
+          (u) => u.userId === p.userId || u.email.toLowerCase() === p.email.toLowerCase()
+        );
         return {
           id: p.userId,
           username: p.username,
@@ -532,17 +807,58 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           role: p.role,
           department: p.department,
           email: p.email,
-          lastActive: p.lastLogin || p.status,
+          lastActive: p.lastLogin || prevLocal?.lastLogin || p.status,
           active: p.status === 'Active',
-          locked: p.locked ?? prevLocal?.locked ?? false,
-          lockReason: p.lockReason || prevLocal?.lockReason || '',
+          locked: Boolean(p.locked),
+          lockReason: p.lockReason ?? '',
           subscriptionEndDate: p.subscriptionEndDate || prevLocal?.subscriptionEndDate || '',
           lastNotifiedAt: p.lastNotifiedAt || prevLocal?.lastNotifiedAt,
+          loginCount: Math.max(p.loginCount ?? 0, prevLocal?.loginCount ?? 0),
+          passwordUpdatedAt: p.passwordUpdatedAt || prevLocal?.passwordUpdatedAt,
         };
       });
+
+      // Merge live Google Sheet rows back into localAccounts so every page reflects real-time Sheet changes
+      const mergedLocalByEmail = new Map<string, LocalAccountRecord>();
+      prev.localAccounts.forEach((a) => {
+        mergedLocalByEmail.set(a.email.toLowerCase(), a);
+      });
+      profiles.forEach((p) => {
+        const key = p.email.toLowerCase();
+        const existing = mergedLocalByEmail.get(key);
+        // Preserve pending local edits (e.g., offline password change) until pushed
+        if (existing && existing.syncedToSheet === false && existing.passwordUpdatedAt && existing.passwordUpdatedAt > (p.passwordUpdatedAt || '')) {
+          return;
+        }
+        mergedLocalByEmail.set(key, {
+          userId: p.userId,
+          username: p.username,
+          email: p.email,
+          fullName: p.fullName || p.username,
+          role: p.role,
+          department: p.department,
+          phone: p.phone || existing?.phone || '',
+          passwordHash: p.passwordHash || existing?.passwordHash || '',
+          passwordSalt: p.passwordSalt || existing?.passwordSalt || '',
+          status: p.status,
+          createdAt: p.createdAt || existing?.createdAt || nowTimestamp(),
+          lastLogin: p.lastLogin || existing?.lastLogin || '',
+          approvedBy: p.approvedBy ?? existing?.approvedBy,
+          notes: p.notes ?? existing?.notes,
+          syncedToSheet: true,
+          locked: Boolean(p.locked),
+          lockReason: p.lockReason ?? '',
+          subscriptionEndDate: p.subscriptionEndDate || existing?.subscriptionEndDate || '',
+          lastNotifiedAt: p.lastNotifiedAt || existing?.lastNotifiedAt,
+          loginCount: Math.max(p.loginCount ?? 0, existing?.loginCount ?? 0),
+          passwordUpdatedAt: p.passwordUpdatedAt || existing?.passwordUpdatedAt,
+        });
+      });
+
       return {
         ...prev,
         staffUsers: sheetUsers,
+        localAccounts: Array.from(mergedLocalByEmail.values()),
       };
     });
   };
@@ -789,16 +1105,23 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const lockedAt = locked ? nowTimestamp() : '';
     const cleanReason = locked ? reason.trim() || 'Locked by Developer from Masters' : '';
     let matchedName = userId;
+    let updatedRecord: LocalAccountRecord | null = null;
     setState((prev) => {
+      const targetEmail =
+        prev.localAccounts.find((a) => a.userId === userId)?.email?.toLowerCase() ??
+        prev.staffUsers.find((u) => u.id === userId)?.email?.toLowerCase() ??
+        '';
       const nextLocal = prev.localAccounts.map((a) => {
-        if (a.userId === userId) {
+        if (a.userId === userId || (Boolean(targetEmail) && a.email.toLowerCase() === targetEmail)) {
           matchedName = a.fullName || a.username;
-          return { ...a, locked, lockReason: cleanReason, lockedAt };
+          const merged: LocalAccountRecord = { ...a, locked, lockReason: cleanReason, lockedAt, syncedToSheet: false };
+          updatedRecord = merged;
+          return merged;
         }
         return a;
       });
       const nextStaff = prev.staffUsers.map((u) => {
-        if (u.id === userId) {
+        if (u.id === userId || (Boolean(targetEmail) && u.email.toLowerCase() === targetEmail)) {
           matchedName = u.fullName || u.username;
           return { ...u, locked, lockReason: cleanReason, lockedAt };
         }
@@ -816,34 +1139,51 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ),
       };
     });
+    if (updatedRecord) {
+      void pushRecordToSheetInBackground(updatedRecord);
+    }
     showToast(locked ? `User locked: ${matchedName}` : `User unlocked by Developer: ${matchedName}`, locked ? 'info' : 'success');
   };
 
   const updateUserSubscription = (userId: string, expiryDate: string) => {
     let matchedName = userId;
-    setState((prev) => ({
-      ...prev,
-      localAccounts: prev.localAccounts.map((a) => {
-        if (a.userId === userId) {
+    let updatedRecord: LocalAccountRecord | null = null;
+    setState((prev) => {
+      const targetEmail =
+        prev.localAccounts.find((a) => a.userId === userId)?.email?.toLowerCase() ??
+        prev.staffUsers.find((u) => u.id === userId)?.email?.toLowerCase() ??
+        '';
+      const nextLocal = prev.localAccounts.map((a) => {
+        if (a.userId === userId || (Boolean(targetEmail) && a.email.toLowerCase() === targetEmail)) {
           matchedName = a.fullName || a.username;
-          return { ...a, subscriptionEndDate: expiryDate };
+          const merged: LocalAccountRecord = { ...a, subscriptionEndDate: expiryDate, syncedToSheet: false };
+          updatedRecord = merged;
+          return merged;
         }
         return a;
-      }),
-      staffUsers: prev.staffUsers.map((u) => {
-        if (u.id === userId) {
+      });
+      const nextStaff = prev.staffUsers.map((u) => {
+        if (u.id === userId || (Boolean(targetEmail) && u.email.toLowerCase() === targetEmail)) {
           matchedName = u.fullName || u.username;
           return { ...u, subscriptionEndDate: expiryDate };
         }
         return u;
-      }),
-      auditLogs: pushAudit(
-        prev,
-        'Masters',
-        'Updated Subscription Expiry',
-        `${matchedName} → ${expiryDate || 'Cleared'}`
-      ),
-    }));
+      });
+      return {
+        ...prev,
+        localAccounts: nextLocal,
+        staffUsers: nextStaff,
+        auditLogs: pushAudit(
+          prev,
+          'Masters',
+          'Updated Subscription Expiry',
+          `${matchedName} → ${expiryDate || 'Cleared'}`
+        ),
+      };
+    });
+    if (updatedRecord) {
+      void pushRecordToSheetInBackground(updatedRecord);
+    }
     showToast(expiryDate ? `Subscription expiry updated to ${expiryDate}.` : 'Subscription expiry date cleared.');
   };
 
@@ -1674,12 +2014,17 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const addStaffUser: LabSuiteContextValue['addStaffUser'] = (user) => {
+    const trialEnd =
+      user.subscriptionEndDate || (user.role === 'Developer' ? '' : addDaysIso(undefined, DEFAULT_TRIAL_DAYS));
     setState((prev) => ({
       ...prev,
-      staffUsers: [{ ...user, id: `u-${Date.now()}`, lastActive: 'Just added' }, ...prev.staffUsers],
+      staffUsers: [
+        { ...user, id: `u-${Date.now()}`, lastActive: 'Just added', subscriptionEndDate: trialEnd, loginCount: 0 },
+        ...prev.staffUsers,
+      ],
       auditLogs: pushAudit(prev, 'Admin', 'Added Staff User', `${user.username} (${user.role})`),
     }));
-    showToast(`Staff account ${user.username} saved.`);
+    showToast(`Staff account ${user.username} saved${trialEnd ? ` (15-day trial until ${trialEnd})` : ''}.`);
   };
 
   const toggleStaffActive = (userId: string) => {
@@ -2121,6 +2466,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       localAccounts: state.localAccounts,
       subscriptionSettings: state.subscriptionSettings,
       subscriptionNotifications: state.subscriptionNotifications,
+      totalLoginEvents: state.totalLoginEvents,
     };
     setState(demoState);
     setSelectedBillId(demoState.bills[0]?.id ?? '');
@@ -2151,6 +2497,10 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         deleteLocalAccount,
         markLocalAccountsSynced,
         syncFromSheetProfiles,
+        recordUserLogin,
+        updateUserPassword,
+        syncAllUnsyncedToSheet,
+        lastSheetSyncAt,
         updateSubscriptionSettings,
         toggleUserLock,
         enforceAutoLockNow,

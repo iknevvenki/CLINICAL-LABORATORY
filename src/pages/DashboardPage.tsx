@@ -7,12 +7,15 @@ import {
   FileText,
   Package,
   Printer,
+  ShieldCheck,
   Trash2,
   Truck,
+  UserCheck,
+  Users,
   Wallet,
   CreditCard,
 } from 'lucide-react';
-import { useLabSuite } from '../context/LabSuiteContext';
+import { daysUntilExpiry as subDaysUntilExpiry, useLabSuite } from '../context/LabSuiteContext';
 import { cashflow30DaySeries } from '../data/seedData';
 import { computeStockStatus, daysUntilExpiry, formatINR } from '../utils/format';
 import { EmptyState, KpiCard, StatusLabel, VisitBadge } from '../components/ui/CommonUI';
@@ -20,9 +23,90 @@ import { EmptyState, KpiCard, StatusLabel, VisitBadge } from '../components/ui/C
 type RangeKey = 'today' | 'week' | 'month';
 
 export const DashboardPage: React.FC = () => {
-  const { bills, inventory, accounts, purchaseOrders, navigate, openReceipt, openEditBill, createReportFromBill, deleteBill } = useLabSuite();
+  const {
+    bills,
+    inventory,
+    accounts,
+    purchaseOrders,
+    localAccounts,
+    staffUsers,
+    totalLoginEvents,
+    isDeveloperStrict,
+    navigate,
+    openReceipt,
+    openEditBill,
+    createReportFromBill,
+    deleteBill,
+  } = useLabSuite();
   const [range, setRange] = useState<RangeKey>('today');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const developerUsers = useMemo(() => {
+    const byEmail = new Map<
+      string,
+      {
+        userId: string;
+        username: string;
+        fullName: string;
+        email: string;
+        role: string;
+        department: string;
+        status: string;
+        locked: boolean;
+        lastLogin: string;
+        loginCount: number;
+        subscriptionEndDate: string;
+      }
+    >();
+    localAccounts.forEach((a) => {
+      byEmail.set(a.email.toLowerCase(), {
+        userId: a.userId,
+        username: a.username,
+        fullName: a.fullName || a.username,
+        email: a.email,
+        role: a.role,
+        department: a.department,
+        status: a.status,
+        locked: Boolean(a.locked),
+        lastLogin: a.lastLogin || 'Never',
+        loginCount: a.loginCount ?? 0,
+        subscriptionEndDate: a.subscriptionEndDate ?? '',
+      });
+    });
+    staffUsers.forEach((u) => {
+      const key = u.email.toLowerCase();
+      const prev = byEmail.get(key);
+      byEmail.set(key, {
+        userId: prev?.userId || u.id,
+        username: u.username || prev?.username || '',
+        fullName: u.fullName || prev?.fullName || u.username,
+        email: u.email,
+        role: u.role || prev?.role || 'Lab Tech',
+        department: u.department || prev?.department || 'General',
+        status: u.active ? 'Active' : prev?.status || 'Inactive',
+        locked: Boolean(u.locked ?? prev?.locked),
+        lastLogin: u.lastActive && u.lastActive !== 'Active' && u.lastActive !== 'Inactive' ? u.lastActive : prev?.lastLogin || 'Never',
+        loginCount: Math.max(u.loginCount ?? 0, prev?.loginCount ?? 0),
+        subscriptionEndDate: u.subscriptionEndDate || prev?.subscriptionEndDate || '',
+      });
+    });
+    return Array.from(byEmail.values());
+  }, [localAccounts, staffUsers]);
+
+  const activeUsersList = useMemo(
+    () =>
+      developerUsers.filter((u) => {
+        if (u.status !== 'Active' || u.locked) return false;
+        const dl = subDaysUntilExpiry(u.subscriptionEndDate);
+        return dl === null || dl >= 0 || u.role === 'Developer';
+      }),
+    [developerUsers]
+  );
+
+  const combinedLoginCount = Math.max(
+    totalLoginEvents,
+    developerUsers.reduce((sum, u) => sum + u.loginCount, 0)
+  );
 
   const metrics = useMemo(() => {
     const paidBills = bills.filter((b) => b.status === 'Paid');
@@ -189,6 +273,105 @@ export const DashboardPage: React.FC = () => {
           iconColor="text-[#0C4A6E]"
         />
       </section>
+
+      {/* Developer-Only User Login & Active User Overview */}
+      {isDeveloperStrict && (
+        <section className="bg-white border border-[#0C4A6E]/20 rounded-[10px] clinical-shadow overflow-hidden">
+          <div className="p-5 border-b border-[#E2E8F0] bg-[#F0F9FF]/60 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-lg bg-[#0C4A6E] text-white flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-[16px] font-semibold text-[#1E293B]">Developer Monitor · User Logins &amp; Active Users</h2>
+                <p className="text-[12px] text-[#475569]">Visible strictly to Developer accounts</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="px-3 py-1.5 rounded-lg bg-white border border-[#CBD5E1] flex items-center gap-2">
+                <UserCheck className="w-4 h-4 text-[#0C4A6E]" />
+                <span className="text-[12px] text-[#475569]">Total Logins:</span>
+                <span className="text-[14px] font-bold text-[#0C4A6E] tabular-nums">{combinedLoginCount}</span>
+              </div>
+              <div className="px-3 py-1.5 rounded-lg bg-white border border-[#A7F3D0] flex items-center gap-2">
+                <Users className="w-4 h-4 text-[#047857]" />
+                <span className="text-[12px] text-[#475569]">Active Users:</span>
+                <span className="text-[14px] font-bold text-[#047857] tabular-nums">
+                  {activeUsersList.length} / {developerUsers.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('user-profiles')}
+                className="text-[12px] font-semibold text-[#0C4A6E] hover:text-[#0F766E] cursor-pointer"
+              >
+                Manage Users →
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                <tr>
+                  <th className="py-2.5 px-4 text-[12px] font-semibold text-[#475569]">User Name</th>
+                  <th className="py-2.5 px-4 text-[12px] font-semibold text-[#475569]">Email ID</th>
+                  <th className="py-2.5 px-4 text-[12px] font-semibold text-[#475569]">Role &amp; Dept</th>
+                  <th className="py-2.5 px-4 text-[12px] font-semibold text-[#475569] text-right">Logins</th>
+                  <th className="py-2.5 px-4 text-[12px] font-semibold text-[#475569]">Last Login</th>
+                  <th className="py-2.5 px-4 text-[12px] font-semibold text-[#475569]">Trial / Subscription</th>
+                  <th className="py-2.5 px-4 text-[12px] font-semibold text-[#475569]">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                {activeUsersList.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 px-4 text-center text-[13px] text-[#627188]">
+                      No active user accounts recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  activeUsersList.map((u) => {
+                    const dl = subDaysUntilExpiry(u.subscriptionEndDate);
+                    return (
+                      <tr key={u.email} className="hover:bg-[#F8FAFC]">
+                        <td className="py-2.5 px-4">
+                          <p className="text-[13px] font-semibold text-[#1E293B]">{u.fullName}</p>
+                          <p className="text-[11px] font-mono text-[#627188]">@{u.username}</p>
+                        </td>
+                        <td className="py-2.5 px-4 text-[12px] font-mono text-[#475569]">{u.email}</td>
+                        <td className="py-2.5 px-4 text-[12px] text-[#475569]">
+                          <span className="font-medium text-[#1E293B]">{u.role}</span> · {u.department}
+                        </td>
+                        <td className="py-2.5 px-4 text-right font-mono text-[13px] font-semibold text-[#0C4A6E] tabular-nums">
+                          {u.loginCount}
+                        </td>
+                        <td className="py-2.5 px-4 text-[12px] font-mono text-[#475569] whitespace-nowrap">
+                          {u.lastLogin}
+                        </td>
+                        <td className="py-2.5 px-4 text-[12px] whitespace-nowrap">
+                          {u.role === 'Developer' ? (
+                            <span className="text-[#0C4A6E] font-semibold">Lifetime (Dev)</span>
+                          ) : dl === null ? (
+                            <span className="text-[#627188]">Not set</span>
+                          ) : dl <= 15 ? (
+                            <span className="text-[#92400E] font-semibold">{dl}d left ({u.subscriptionEndDate})</span>
+                          ) : (
+                            <span className="text-[#047857] font-semibold">{dl}d left ({u.subscriptionEndDate})</span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          <StatusLabel status="Active" variant="success" />
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* Middle Section: 2/3 Chart + 1/3 Quick Alerts */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">

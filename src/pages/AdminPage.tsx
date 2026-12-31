@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, CloudCheck, Download, FileSpreadsheet, Plus, RotateCcw, Shield, Trash2, UserCheck, Users } from 'lucide-react';
+import { Activity, CloudCheck, Download, Plus, RotateCcw, Shield, Trash2, UserCheck, Users } from 'lucide-react';
 import { useLabSuite } from '../context/LabSuiteContext';
 import type { RolePermission, UserRole } from '../types/lab';
 import { KpiCard, Modal, PageTabs, StatusLabel } from '../components/ui/CommonUI';
@@ -14,6 +14,9 @@ const TABS = [
 export const AdminPage: React.FC = () => {
   const {
     staffUsers,
+    localAccounts,
+    totalLoginEvents,
+    isDeveloperStrict,
     rolePermissions,
     hospitalProfile,
     billSeries,
@@ -27,7 +30,6 @@ export const AdminPage: React.FC = () => {
     updateBillSeries,
     clearTransactionData,
     resetAllData,
-    navigate,
     showToast,
   } = useLabSuite();
 
@@ -121,35 +123,31 @@ export const AdminPage: React.FC = () => {
       <PageTabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
 
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <KpiCard title="Active Staff Users" value={`${staffUsers.filter((u) => u.active).length}`} badgeText={`${staffUsers.length} total`} badgeVariant="success" subtitle="RBAC enabled accounts" icon={<Users className="w-4 h-4" />} iconBg="bg-[#CCFBF1]" iconColor="text-[#115E59]" />
-        <KpiCard title="Active Sessions" value="2" badgeText="Desk live" badgeVariant="primary" subtitle="gmhhospital · priya.billing" icon={<UserCheck className="w-4 h-4" />} iconBg="bg-[#E0F2FE]" iconColor="text-[#0C4A6E]" />
+        <KpiCard title="Active Staff Users" value={`${staffUsers.filter((u) => u.active && !u.locked).length}`} badgeText={`${staffUsers.length} total`} badgeVariant="success" subtitle="Active & unlocked accounts" icon={<Users className="w-4 h-4" />} iconBg="bg-[#CCFBF1]" iconColor="text-[#115E59]" />
+        {isDeveloperStrict ? (
+          <KpiCard
+            title="Total User Logins"
+            value={`${totalLoginEvents}`}
+            badgeText="Developer view"
+            badgeVariant="primary"
+            subtitle={
+              localAccounts.filter((a) => a.status === 'Active' && !a.locked).length > 0
+                ? `${localAccounts.filter((a) => a.status === 'Active' && !a.locked).length} active account(s)`
+                : 'Live sign-in counter'
+            }
+            icon={<UserCheck className="w-4 h-4" />}
+            iconBg="bg-[#E0F2FE]"
+            iconColor="text-[#0C4A6E]"
+          />
+        ) : (
+          <KpiCard title="Role Profiles" value={`${rolePermissions.length}`} badgeText="RBAC" badgeVariant="primary" subtitle="Configured access tiers" icon={<UserCheck className="w-4 h-4" />} iconBg="bg-[#E0F2FE]" iconColor="text-[#0C4A6E]" />
+        )}
         <KpiCard title="Last Cloud Backup" value="Today" badgeText="Verified" badgeVariant="secondary" subtitle="28 Dec 2026, 04:00 PM" icon={<CloudCheck className="w-4 h-4" />} iconBg="bg-[#ECFDF5]" iconColor="text-[#065F46]" />
         <KpiCard title="Audit Events (24h)" value={`${auditLogs.length}`} badgeText="Logged" badgeVariant="neutral" subtitle="Immutable trail" icon={<Activity className="w-4 h-4" />} iconBg="bg-[#F1F5F9]" iconColor="text-[#475569]" />
       </section>
 
       {activeTab === 'Users & Role Permissions' && (
         <div className="space-y-5">
-          <section className="bg-white border border-[#A7F3D0] rounded-[10px] p-4 clinical-shadow flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#ECFDF5] text-[#047857] flex items-center justify-center shrink-0">
-                <FileSpreadsheet className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-[14px] font-semibold text-[#1E293B]">Google Sheets User Login Profiles</h2>
-                <p className="text-[12px] text-[#475569]">
-                  Add multiple staff login accounts (username, email ID, salted hashed password & role) backed directly by Google Sheets.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('user-profiles')}
-              className="px-4 py-2 rounded-lg bg-[#0F766E] text-white text-[13px] font-semibold hover:bg-[#0C4A6E] cursor-pointer whitespace-nowrap"
-            >
-              Open User Logins (Sheets) →
-            </button>
-          </section>
-
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <section className="xl:col-span-7 bg-white border border-[#E2E8F0] rounded-[10px] clinical-shadow overflow-hidden">
             <div className="p-5 border-b border-[#E2E8F0]">
@@ -171,7 +169,7 @@ export const AdminPage: React.FC = () => {
                   {staffUsers.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-10 px-4 text-center text-[13px] text-[#627188]">
-                        No local staff users added yet. Use Google Sheets User Access above or click &quot;Add Staff User&quot;.
+                        No staff users added yet. Click &quot;Add Staff User&quot; or create accounts in User Access &amp; Profiles.
                       </td>
                     </tr>
                   ) : (

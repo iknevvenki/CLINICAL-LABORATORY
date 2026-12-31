@@ -18,7 +18,8 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
-import { daysUntilExpiry, useLabSuite } from '../context/LabSuiteContext';
+import { addDaysIso, daysUntilExpiry, DEFAULT_TRIAL_DAYS, useLabSuite } from '../context/LabSuiteContext';
+import { nowTimestamp } from '../utils/format';
 import {
   clearAccessToken,
   getAccessToken,
@@ -71,7 +72,7 @@ const emptyDraftRow = (): DraftUserRow => ({
   role: 'Lab Tech',
   department: 'Biochemistry',
   phone: '',
-  subscriptionEndDate: '',
+  subscriptionEndDate: addDaysIso(undefined, DEFAULT_TRIAL_DAYS),
 });
 
 interface PendingConfirm {
@@ -114,6 +115,9 @@ export const UserProfilesPage: React.FC = () => {
     deleteLocalAccount,
     markLocalAccountsSynced,
     syncFromSheetProfiles,
+    syncAllUnsyncedToSheet,
+    updateUserPassword,
+    lastSheetSyncAt,
     subscriptionSettings,
     toggleUserLock,
     updateUserSubscription,
@@ -200,7 +204,10 @@ export const UserProfilesPage: React.FC = () => {
         setNeedsAuth(false);
         setIsCheckingAuth(false);
         if (sheetsSpreadsheetId) {
-          void loadProfiles(sheetsSpreadsheetId, token);
+          void (async () => {
+            await syncAllUnsyncedToSheet();
+            await loadProfiles(sheetsSpreadsheetId, token);
+          })();
         }
       },
       () => {
@@ -210,7 +217,33 @@ export const UserProfilesPage: React.FC = () => {
       }
     );
     return unsubscribe;
-  }, [loadProfiles, sheetsSpreadsheetId]);
+  }, [loadProfiles, sheetsSpreadsheetId, syncAllUnsyncedToSheet]);
+
+  // Real-time background Google Sheets polling every 15s while connected
+  useEffect(() => {
+    if (needsAuth || !sheetsSpreadsheetId) return;
+    const timer = window.setInterval(() => {
+      const token = getAccessToken();
+      if (token) {
+        void loadProfiles(sheetsSpreadsheetId, token);
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [loadProfiles, needsAuth, sheetsSpreadsheetId]);
+
+  // Auto-push any newly queued local accounts/password changes to Google Sheets immediately
+  useEffect(() => {
+    if (needsAuth || !sheetsSpreadsheetId) return;
+    if (!localAccounts.some((a) => !a.syncedToSheet)) return;
+    const token = getAccessToken();
+    if (!token) return;
+    void (async () => {
+      const count = await syncAllUnsyncedToSheet();
+      if (count > 0) {
+        await loadProfiles(sheetsSpreadsheetId, token);
+      }
+    })();
+  }, [loadProfiles, localAccounts, needsAuth, sheetsSpreadsheetId, syncAllUnsyncedToSheet]);
 
   const handleGoogleSignIn = async () => {
     setIsSigningIn(true);
@@ -334,7 +367,11 @@ export const UserProfilesPage: React.FC = () => {
               lastLogin: '',
               locked: false,
               lockReason: '',
-              subscriptionEndDate: row.subscriptionEndDate.trim(),
+              subscriptionEndDate:
+                row.subscriptionEndDate.trim() ||
+                (row.role === 'Developer' ? '' : addDaysIso(undefined, DEFAULT_TRIAL_DAYS)),
+              passwordUpdatedAt: now,
+              loginCount: 0,
             });
           }
           await appendUserProfiles(token, sheetsSpreadsheetId, sheetTabName, prepared);
@@ -424,13 +461,16 @@ export const UserProfilesPage: React.FC = () => {
         setBusyMutation(true);
         try {
           const { hashHex, saltHex } = await hashPassword(pwd);
+          const stamp = nowTimestamp();
           await updateUserProfileRow(token, sheetsSpreadsheetId, sheetTabName, {
             ...target,
             passwordHash: hashHex,
             passwordSalt: saltHex,
+            passwordUpdatedAt: stamp,
           });
+          await updateUserPassword(target.email || target.userId, hashHex, saltHex);
           await loadProfiles(sheetsSpreadsheetId, token);
-          showToast(`Password reset saved for ${target.username}.`);
+          showToast(`Password updated in Google Sheet for ${target.username}.`);
         } catch (err) {
           if (err instanceof AuthExpiredError) handleAuthExpired();
           else setSheetError(err instanceof Error ? err.message : 'Failed to reset password.');
@@ -591,9 +631,12 @@ export const UserProfilesPage: React.FC = () => {
                         <td className="py-3 px-4">
                           <select
                             value={selectedRole}
-                            onChange={(e) =>
-                              setRoleSelections((prev) => ({ ...prev, [acc.userId]: e.target.value as UserRole }))
-                            }
+                            onChange={(e) => {
+                              const nextRole = e.target.value as UserRole;
+                              setRoleSelections((prev) => ({ ...prev, [acc.userId]: nextRole }));
+                              updateLocalAccount(acc.userId, { role: nextRole });
+                              showToast(`Updated role for ${acc.fullName} to ${nextRole}.`);
+                            }}
                             className="px-2 py-1 rounded-lg border border-slate-200 text-[12px] bg-white"
                           >
                             {ROLES.map((r) => (
@@ -800,7 +843,10 @@ export const UserProfilesPage: React.FC = () => {
               Active Sheet: <strong className="text-[#1E293B]">{sheetTitle}</strong> · Tab:{' '}
               <span className="font-mono text-[#0C4A6E]">{sheetTabName}</span>
             </span>
-            <span className="font-mono text-[#047857]">{profiles.length} user record{profiles.length === 1 ? '' : 's'} synced</span>
+            <span className="font-mono text-[#047857]">
+              {profiles.length} user record{profiles.length === 1 ? '' : 's'} synced
+              {lastSheetSyncAt ? ` · Live sync ${lastSheetSyncAt.slice(11, 19)}` : ''}
+            </span>
           </div>
         )}
       </section>
@@ -1063,41 +1109,95 @@ export const UserProfilesPage: React.FC = () => {
                         <p className="text-[12px] text-[#627188]">{p.email}</p>
                       </td>
                       <td className="py-3 px-4 text-[12px] text-[#475569] whitespace-nowrap">
-                        <span className="font-medium text-[#1E293B]">{p.role}</span>
-                        <span className="block text-[#627188]">{p.department}</span>
+                        <select
+                          value={p.role}
+                          onChange={async (e) => {
+                            const nextRole = e.target.value as UserRole;
+                            const token = getAccessToken();
+                            if (!token) return handleAuthExpired();
+                            try {
+                              await updateUserProfileRow(token, sheetsSpreadsheetId, sheetTabName, {
+                                ...p,
+                                role: nextRole,
+                              });
+                              updateLocalAccount(p.userId, { role: nextRole, email: p.email, syncedToSheet: true });
+                              await loadProfiles(sheetsSpreadsheetId, token);
+                              showToast(`Role updated to ${nextRole} for ${p.username}.`);
+                            } catch (err) {
+                              if (err instanceof AuthExpiredError) handleAuthExpired();
+                              else setSheetError(err instanceof Error ? err.message : 'Failed to update role.');
+                            }
+                          }}
+                          className="px-2 py-1 rounded-lg border border-[#CBD5E1] text-[12px] font-medium text-[#1E293B] bg-white"
+                        >
+                          {ROLES.map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="block text-[11px] text-[#627188] mt-0.5">{p.department}</span>
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
+                        <input
+                          type="date"
+                          value={p.subscriptionEndDate ?? ''}
+                          onChange={async (e) => {
+                            const nextDate = e.target.value;
+                            const token = getAccessToken();
+                            if (!token) return handleAuthExpired();
+                            try {
+                              await updateUserProfileRow(token, sheetsSpreadsheetId, sheetTabName, {
+                                ...p,
+                                subscriptionEndDate: nextDate,
+                              });
+                              updateUserSubscription(p.userId, nextDate);
+                              await loadProfiles(sheetsSpreadsheetId, token);
+                            } catch (err) {
+                              if (err instanceof AuthExpiredError) handleAuthExpired();
+                              else setSheetError(err instanceof Error ? err.message : 'Failed to update expiry date.');
+                            }
+                          }}
+                          className="px-2 py-1 rounded-lg border border-[#CBD5E1] text-[11px] font-mono bg-white"
+                        />
                         {(() => {
                           const dl = daysUntilExpiry(p.subscriptionEndDate);
                           if (!p.subscriptionEndDate || dl === null) {
-                            return <span className="text-[11px] text-[#627188]">Not set</span>;
+                            return <span className="block text-[10px] text-[#627188] mt-0.5">Not set</span>;
                           }
                           return (
-                            <div>
-                              <span className="font-mono text-[11px] text-[#1E293B] block">{p.subscriptionEndDate}</span>
-                              <span
-                                className={`text-[10px] font-semibold ${
-                                  dl < 0
-                                    ? 'text-[#9F1239]'
-                                    : dl <= subscriptionSettings.defaultWarningDays
-                                      ? 'text-[#92400E]'
-                                      : 'text-[#047857]'
-                                }`}
-                              >
-                                {dl < 0 ? `Expired ${Math.abs(dl)}d ago` : dl === 0 ? 'Expires today' : `${dl}d left`}
-                              </span>
-                            </div>
+                            <span
+                              className={`block text-[10px] font-semibold mt-0.5 ${
+                                dl < 0
+                                  ? 'text-[#9F1239]'
+                                  : dl <= subscriptionSettings.defaultWarningDays
+                                    ? 'text-[#92400E]'
+                                    : 'text-[#047857]'
+                              }`}
+                            >
+                              {dl < 0 ? `Expired ${Math.abs(dl)}d ago` : dl === 0 ? 'Expires today' : `${dl}d left`}
+                            </span>
                           );
                         })()}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] bg-[#ECFDF5] text-[#065F46] font-mono text-[11px]">
                           <ShieldCheck className="w-3 h-3" />
-                          {p.passwordHash ? 'PBKDF2 Hashed' : 'Not Set'}
+                          {p.passwordHash ? 'PBKDF2 Synced' : 'Not Set'}
                         </span>
+                        {p.passwordUpdatedAt && (
+                          <span className="block text-[10px] font-mono text-[#627188] mt-0.5">
+                            Updated: {p.passwordUpdatedAt.slice(0, 16)}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 font-mono text-[11px] text-[#627188] whitespace-nowrap">
                         {p.lastLogin || 'Never'}
+                        {typeof p.loginCount === 'number' && p.loginCount > 0 && (
+                          <span className="block text-[10px] text-[#0C4A6E] font-semibold">
+                            {p.loginCount} login{p.loginCount === 1 ? '' : 's'}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <div className="flex flex-col gap-1 items-start">

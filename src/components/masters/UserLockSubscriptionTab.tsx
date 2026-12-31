@@ -71,7 +71,7 @@ export const UserLockSubscriptionTab: React.FC<UserLockSubscriptionTabProps> = (
         email: a.email,
         role: a.role,
         department: a.department,
-        source: 'Local',
+        source: a.syncedToSheet ? 'Sheet' : 'Local',
         locked: Boolean(a.locked),
         lockReason: a.lockReason ?? '',
         subscriptionEndDate: a.subscriptionEndDate ?? '',
@@ -80,21 +80,20 @@ export const UserLockSubscriptionTab: React.FC<UserLockSubscriptionTabProps> = (
     });
     staffUsers.forEach((u) => {
       const key = u.email.toLowerCase();
-      if (!byEmail.has(key)) {
-        byEmail.set(key, {
-          userId: u.id,
-          username: u.username,
-          fullName: u.fullName || u.username,
-          email: u.email,
-          role: u.role,
-          department: u.department,
-          source: 'Sheet',
-          locked: Boolean(u.locked),
-          lockReason: u.lockReason ?? '',
-          subscriptionEndDate: u.subscriptionEndDate ?? '',
-          lastNotifiedAt: u.lastNotifiedAt,
-        });
-      }
+      const existing = byEmail.get(key);
+      byEmail.set(key, {
+        userId: existing?.userId || u.id,
+        username: u.username || existing?.username || '',
+        fullName: u.fullName || existing?.fullName || u.username,
+        email: u.email,
+        role: u.role || existing?.role || 'Lab Tech',
+        department: u.department || existing?.department || 'General',
+        source: existing?.source === 'Local' ? 'Local' : 'Sheet',
+        locked: Boolean(u.locked ?? existing?.locked),
+        lockReason: u.lockReason || existing?.lockReason || '',
+        subscriptionEndDate: u.subscriptionEndDate || existing?.subscriptionEndDate || '',
+        lastNotifiedAt: u.lastNotifiedAt || existing?.lastNotifiedAt,
+      });
     });
     return Array.from(byEmail.values());
   }, [localAccounts, staffUsers]);

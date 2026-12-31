@@ -26,6 +26,8 @@ export const USER_SHEET_HEADERS = [
   'Locked',
   'LockReason',
   'SubscriptionEndDate',
+  'PasswordUpdatedAt',
+  'LoginCount',
 ];
 
 const SHEETS_BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -111,7 +113,7 @@ export async function createUsersSpreadsheet(
     }),
   });
   const sheetTitle = created.sheets?.[0]?.properties?.title ?? 'UserProfiles';
-  const headerRange = encodeURIComponent(`${sheetTitle}!A1:Q1`);
+  const headerRange = encodeURIComponent(`${sheetTitle}!A1:S1`);
   await sheetsRequest(
     `${SHEETS_BASE}/${encodeURIComponent(created.spreadsheetId)}/values/${headerRange}?valueInputOption=RAW`,
     token,
@@ -132,7 +134,7 @@ export async function ensureHeadersPresent(
   spreadsheetId: string,
   sheetTitle: string
 ): Promise<void> {
-  const range = encodeURIComponent(`${sheetTitle}!A1:Q1`);
+  const range = encodeURIComponent(`${sheetTitle}!A1:S1`);
   const existing = await sheetsRequest<{ values?: string[][] }>(
     `${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}/values/${range}`,
     token
@@ -188,6 +190,8 @@ function rowToProfile(row: string[], rowIndex: number): SheetUserProfile {
     locked: String(row[14] ?? '').trim().toLowerCase() === 'true' || String(row[14] ?? '').trim().toLowerCase() === 'yes' || String(row[14] ?? '').trim().toLowerCase() === 'locked',
     lockReason: row[15] ?? '',
     subscriptionEndDate: (row[16] ?? '').trim(),
+    passwordUpdatedAt: (row[17] ?? '').trim(),
+    loginCount: row[18] ? Math.max(0, Number(row[18]) || 0) : 0,
   };
 }
 
@@ -210,6 +214,8 @@ function profileToRow(p: Omit<SheetUserProfile, 'rowIndex'>): string[] {
     p.locked ? 'Locked' : 'Unlocked',
     sanitizeSheetCell(p.lockReason ?? ''),
     sanitizeSheetCell(p.subscriptionEndDate ?? ''),
+    sanitizeSheetCell(p.passwordUpdatedAt ?? ''),
+    String(Math.max(0, Number(p.loginCount) || 0)),
   ];
 }
 
@@ -218,7 +224,7 @@ export async function fetchUserProfiles(
   spreadsheetId: string
 ): Promise<{ meta: SheetMeta; profiles: SheetUserProfile[] }> {
   const meta = await getSpreadsheetMeta(token, spreadsheetId);
-  const range = encodeURIComponent(`${meta.firstSheetTitle}!A2:Q500`);
+  const range = encodeURIComponent(`${meta.firstSheetTitle}!A2:S500`);
   const data = await sheetsRequest<{ values?: string[][] }>(
     `${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}/values/${range}`,
     token
@@ -237,7 +243,7 @@ export async function appendUserProfiles(
   profiles: Array<Omit<SheetUserProfile, 'rowIndex'>>
 ): Promise<void> {
   await ensureHeadersPresent(token, spreadsheetId, sheetTitle);
-  const range = encodeURIComponent(`${sheetTitle}!A:Q`);
+  const range = encodeURIComponent(`${sheetTitle}!A:S`);
   await sheetsRequest(
     `${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
     token,
@@ -255,7 +261,7 @@ export async function updateUserProfileRow(
   profile: SheetUserProfile
 ): Promise<void> {
   await ensureHeadersPresent(token, spreadsheetId, sheetTitle);
-  const range = encodeURIComponent(`${sheetTitle}!A${profile.rowIndex}:Q${profile.rowIndex}`);
+  const range = encodeURIComponent(`${sheetTitle}!A${profile.rowIndex}:S${profile.rowIndex}`);
   await sheetsRequest(
     `${SHEETS_BASE}/${encodeURIComponent(spreadsheetId)}/values/${range}?valueInputOption=RAW`,
     token,
@@ -293,6 +299,36 @@ export async function deleteUserProfileRow(
       }),
     }
   );
+}
+
+export async function upsertUserProfileToSheet(
+  token: string,
+  spreadsheetId: string,
+  profile: Omit<SheetUserProfile, 'rowIndex'>
+): Promise<{ action: 'updated' | 'appended'; rowIndex: number }> {
+  const cleanId = extractSpreadsheetId(spreadsheetId);
+  const { meta, profiles } = await fetchUserProfiles(token, cleanId);
+  const match = profiles.find(
+    (p) =>
+      p.userId === profile.userId ||
+      (profile.email && p.email.toLowerCase() === profile.email.toLowerCase()) ||
+      (profile.username && p.username.toLowerCase() === profile.username.toLowerCase())
+  );
+  if (match) {
+    const merged: SheetUserProfile = {
+      ...match,
+      ...profile,
+      rowIndex: match.rowIndex,
+      passwordHash: profile.passwordHash || match.passwordHash,
+      passwordSalt: profile.passwordSalt || match.passwordSalt,
+      passwordUpdatedAt: profile.passwordUpdatedAt || match.passwordUpdatedAt,
+      loginCount: Math.max(match.loginCount ?? 0, profile.loginCount ?? 0),
+    };
+    await updateUserProfileRow(token, cleanId, meta.firstSheetTitle, merged);
+    return { action: 'updated', rowIndex: match.rowIndex };
+  }
+  await appendUserProfiles(token, cleanId, meta.firstSheetTitle, [profile]);
+  return { action: 'appended', rowIndex: profiles.length + 2 };
 }
 
 export function extractSpreadsheetId(input: string): string {

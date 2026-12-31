@@ -12,10 +12,17 @@ import {
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
-import { daysUntilExpiry, matchesUserIdentifier, useLabSuite } from '../context/LabSuiteContext';
+import {
+  addDaysIso,
+  daysUntilExpiry,
+  DEFAULT_TRIAL_DAYS,
+  matchesUserIdentifier,
+  useLabSuite,
+} from '../context/LabSuiteContext';
 import { getAccessToken, googleSignIn } from '../lib/googleAuth';
 import { hashPassword, passwordStrengthLabel, verifyPassword } from '../lib/crypto';
-import { appendUserProfiles, extractSpreadsheetId, fetchUserProfiles, updateUserProfileRow } from '../lib/sheetsUsersService';
+import { consumeOtpResetToken, requestOtpCode, verifyOtpCode } from '../lib/otpService';
+import { extractSpreadsheetId, fetchUserProfiles, upsertUserProfileToSheet } from '../lib/sheetsUsersService';
 import { nowTimestamp } from '../utils/format';
 
 type AuthTab = 'signin' | 'register' | 'developer' | 'forgot';
@@ -51,6 +58,8 @@ export const LoginPage: React.FC = () => {
     signInSession,
     addLocalAccount,
     updateLocalAccount,
+    recordUserLogin,
+    updateUserPassword,
     showToast,
   } = useLabSuite();
 
@@ -90,6 +99,7 @@ export const LoginPage: React.FC = () => {
   const [fpNewPassword, setFpNewPassword] = useState('');
   const [fpConfirmPassword, setFpConfirmPassword] = useState('');
   const [fpShowPwd, setFpShowPwd] = useState(false);
+  const [fpOtpBackend, setFpOtpBackend] = useState<'server' | 'local'>('server');
 
   const handleGoogleLogin = async () => {
     setBusy(true);
@@ -144,15 +154,19 @@ export const LoginPage: React.FC = () => {
             );
           }
           const role = matched?.role ?? 'Developer';
+          const resolvedId = matched?.userId ?? user.uid;
+          const resolvedUsername = matched?.username || username;
+          recordUserLogin({ userId: resolvedId, email, username: resolvedUsername });
           signInSession({
-            userId: matched?.userId ?? user.uid,
-            username: matched?.username || username,
+            userId: resolvedId,
+            username: resolvedUsername,
             fullName: matched?.fullName || displayName,
             email,
             role,
             department: matched?.department || 'Administration',
             authProvider: 'google',
             isDeveloper: role === 'Developer' || role === 'Super Admin' || !matched,
+            phone: matched?.phone,
           });
           return;
         } catch {
@@ -160,6 +174,7 @@ export const LoginPage: React.FC = () => {
         }
       }
 
+      recordUserLogin({ userId: user.uid, email, username });
       signInSession({
         userId: user.uid,
         username,
@@ -245,6 +260,11 @@ export const LoginPage: React.FC = () => {
                 'info'
               );
             }
+            recordUserLogin({
+              userId: sheetMatch.userId,
+              email: sheetMatch.email,
+              username: sheetMatch.username,
+            });
             signInSession({
               userId: sheetMatch.userId,
               username: sheetMatch.username,
@@ -254,6 +274,7 @@ export const LoginPage: React.FC = () => {
               department: sheetMatch.department,
               authProvider: 'sheet',
               isDeveloper: sheetMatch.role === 'Developer',
+              phone: sheetMatch.phone,
             });
             return;
           }
@@ -328,7 +349,11 @@ export const LoginPage: React.FC = () => {
         );
       }
 
-      updateLocalAccount(localMatch.userId, { lastLogin: nowTimestamp() });
+      recordUserLogin({
+        userId: localMatch.userId,
+        email: localMatch.email,
+        username: localMatch.username,
+      });
       signInSession({
         userId: localMatch.userId,
         username: localMatch.username,
@@ -338,6 +363,7 @@ export const LoginPage: React.FC = () => {
         department: localMatch.department,
         authProvider: 'local',
         isDeveloper: localMatch.role === 'Developer',
+        phone: localMatch.phone,
       });
     } finally {
       setBusy(false);
@@ -367,34 +393,36 @@ export const LoginPage: React.FC = () => {
       const { hashHex, saltHex } = await hashPassword(regPassword);
       const userId = `USR-${Date.now().toString().slice(-6)}`;
       const createdAt = nowTimestamp();
+      const trialEndDate = addDaysIso(undefined, DEFAULT_TRIAL_DAYS);
 
       let syncedToSheet = false;
       const token = getAccessToken();
       if (token && sheetsSpreadsheetId) {
         try {
-          const cleanId = extractSpreadsheetId(sheetsSpreadsheetId);
-          const { meta } = await fetchUserProfiles(token, cleanId);
-          await appendUserProfiles(token, cleanId, meta.firstSheetTitle, [
-            {
-              userId,
-              username: cleanUsername,
-              email: cleanEmail,
-              fullName: regName.trim(),
-              role: 'Lab Tech',
-              department: regDept,
-              phone: regPhone.trim(),
-              passwordHash: hashHex,
-              passwordSalt: saltHex,
-              status: 'Pending',
-              createdAt,
-              lastLogin: '',
-              approvedBy: '',
-              notes: 'Self-registered via Login page',
-            },
-          ]);
+          await upsertUserProfileToSheet(token, extractSpreadsheetId(sheetsSpreadsheetId), {
+            userId,
+            username: cleanUsername,
+            email: cleanEmail,
+            fullName: regName.trim(),
+            role: 'Lab Tech',
+            department: regDept,
+            phone: regPhone.trim(),
+            passwordHash: hashHex,
+            passwordSalt: saltHex,
+            status: 'Active',
+            createdAt,
+            lastLogin: '',
+            approvedBy: 'Auto 15-Day Trial',
+            notes: `Auto ${DEFAULT_TRIAL_DAYS}-day trial started on ${createdAt.slice(0, 10)}`,
+            locked: false,
+            lockReason: '',
+            subscriptionEndDate: trialEndDate,
+            passwordUpdatedAt: createdAt,
+            loginCount: 0,
+          });
           syncedToSheet = true;
         } catch {
-          // Will stay queued locally until Developer connects Google Sheet
+          // Will auto-sync once Google Sheet session connects
         }
       }
 
@@ -408,17 +436,21 @@ export const LoginPage: React.FC = () => {
         phone: regPhone.trim(),
         passwordHash: hashHex,
         passwordSalt: saltHex,
-        status: 'Pending',
+        status: 'Active',
         createdAt,
         lastLogin: '',
-        approvedBy: '',
-        notes: 'Self-registered via Login page',
+        approvedBy: 'Auto 15-Day Trial',
+        notes: `Auto ${DEFAULT_TRIAL_DAYS}-day trial started on ${createdAt.slice(0, 10)}`,
         syncedToSheet,
+        subscriptionEndDate: trialEndDate,
+        passwordUpdatedAt: createdAt,
+        loginCount: 0,
       });
 
       setRegSubmitted(true);
       setRegPassword('');
-      showToast('Access request submitted for Developer approval.');
+      setIdentifier(cleanEmail);
+      showToast(`Account created with a ${DEFAULT_TRIAL_DAYS}-day free trial (ends ${trialEndDate}).`);
     } finally {
       setBusy(false);
     }
@@ -459,8 +491,11 @@ export const LoginPage: React.FC = () => {
         approvedBy: 'Self (Developer Setup)',
         notes: 'Primary Developer account',
         syncedToSheet: false,
+        passwordUpdatedAt: createdAt,
+        loginCount: 1,
       });
 
+      recordUserLogin({ userId, email, username });
       signInSession({
         userId,
         username,
@@ -506,23 +541,19 @@ export const LoginPage: React.FC = () => {
         });
         return;
       }
-      const res = await fetch('/api/auth/request-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: target }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setNotice({ type: 'error', text: data.error || 'Could not generate OTP.' });
+      const otpRes = await requestOtpCode(target);
+      if (!otpRes.ok) {
+        setNotice({ type: 'error', text: otpRes.error || 'Could not generate OTP.' });
         return;
       }
+      setFpOtpBackend(otpRes.backend ?? 'server');
       setFpStep('otp');
       setFpOtpInput('');
-      if (data.deliveryMode === 'in-app' && data.verificationCode) {
-        setFpInAppCode(String(data.verificationCode));
+      if (otpRes.deliveryMode === 'in-app' && otpRes.verificationCode) {
+        setFpInAppCode(String(otpRes.verificationCode));
         setNotice({
           type: 'success',
-          text: '6-digit verification OTP generated (valid for 10 minutes). No external SMS/email gateway is configured, so your code is displayed below.',
+          text: '6-digit verification OTP generated (valid for 10 minutes). Enter the verification code shown below.',
         });
       } else {
         setNotice({
@@ -531,7 +562,7 @@ export const LoginPage: React.FC = () => {
         });
       }
     } catch {
-      setNotice({ type: 'error', text: 'Unable to reach OTP verification server. Please retry.' });
+      setNotice({ type: 'error', text: 'Could not generate OTP. Please try again.' });
     } finally {
       setBusy(false);
     }
@@ -546,17 +577,13 @@ export const LoginPage: React.FC = () => {
     setBusy(true);
     setNotice(null);
     try {
-      const res = await fetch('/api/auth/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: fpIdentifier.trim(), code: fpOtpInput.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.resetToken) {
-        setNotice({ type: 'error', text: data.error || 'OTP verification failed.' });
+      const verifyRes = await verifyOtpCode(fpIdentifier.trim(), fpOtpInput.trim(), fpOtpBackend);
+      if (!verifyRes.ok || !verifyRes.resetToken) {
+        setNotice({ type: 'error', text: verifyRes.error || 'OTP verification failed.' });
         return;
       }
-      setFpResetToken(String(data.resetToken));
+      if (verifyRes.backend) setFpOtpBackend(verifyRes.backend);
+      setFpResetToken(String(verifyRes.resetToken));
       setFpInAppCode(null);
       setFpStep('reset');
       setNotice({ type: 'success', text: 'OTP verified. Set your new password below.' });
@@ -580,39 +607,15 @@ export const LoginPage: React.FC = () => {
     setBusy(true);
     setNotice(null);
     try {
-      const consumeRes = await fetch('/api/auth/consume-reset-token', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: fpIdentifier.trim(), resetToken: fpResetToken }),
-      });
-      const consumeData = await consumeRes.json();
+      const consumeRes = await consumeOtpResetToken(fpIdentifier.trim(), fpResetToken, fpOtpBackend);
       if (!consumeRes.ok) {
-        setNotice({ type: 'error', text: consumeData.error || 'Reset session expired. Request a new OTP.' });
+        setNotice({ type: 'error', text: consumeRes.error || 'Reset session expired. Request a new OTP.' });
         setFpStep('identify');
         return;
       }
       const { hashHex, saltHex } = await hashPassword(fpNewPassword);
-      const localMatch = localAccounts.find((a) => matchesUserIdentifier(a, fpIdentifier));
-      if (localMatch) {
-        updateLocalAccount(localMatch.userId, { passwordHash: hashHex, passwordSalt: saltHex });
-      }
-      const token = getAccessToken();
-      if (token && sheetsSpreadsheetId) {
-        try {
-          const cleanId = extractSpreadsheetId(sheetsSpreadsheetId);
-          const { meta, profiles } = await fetchUserProfiles(token, cleanId);
-          const sheetMatch = profiles.find((p) => matchesUserIdentifier(p, fpIdentifier));
-          if (sheetMatch) {
-            await updateUserProfileRow(token, cleanId, meta.firstSheetTitle, {
-              ...sheetMatch,
-              passwordHash: hashHex,
-              passwordSalt: saltHex,
-            });
-          }
-        } catch {
-          // sheet sync optional if offline
-        }
-      }
+      const result = await updateUserPassword(fpIdentifier.trim(), hashHex, saltHex);
+
       setIdentifier(fpIdentifier.trim());
       setPassword('');
       setFpNewPassword('');
@@ -623,7 +626,9 @@ export const LoginPage: React.FC = () => {
       setTab('signin');
       setNotice({
         type: 'success',
-        text: 'Password updated successfully. Sign in with your new password.',
+        text: result.updatedSheet
+          ? 'Password updated and synced to Google Sheets. Sign in with your new password.'
+          : 'Password updated successfully (will auto-sync to Google Sheets once connected). Sign in with your new password.',
       });
       showToast('Password reset complete.');
     } finally {
@@ -823,20 +828,6 @@ export const LoginPage: React.FC = () => {
                   {busy ? 'Verifying...' : 'Sign In'}
                 </button>
               </form>
-
-              <p className="text-[12px] text-slate-500 text-center">
-                New staff member?{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTab('register');
-                    setNotice(null);
-                  }}
-                  className="text-[#0C4A6E] font-semibold hover:text-[#0F766E] cursor-pointer"
-                >
-                  Request access
-                </button>
-              </p>
             </div>
           )}
 
@@ -1007,13 +998,13 @@ export const LoginPage: React.FC = () => {
             <div className="space-y-4">
               {regSubmitted ? (
                 <div className="py-6 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 mx-auto flex items-center justify-center">
-                    <Clock className="w-6 h-6" />
+                  <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
+                    <CheckCircle2 className="w-6 h-6" />
                   </div>
-                  <h2 className="text-[18px] font-bold text-slate-900">Waiting for Developer Approval</h2>
+                  <h2 className="text-[18px] font-bold text-slate-900">Account Created — 15-Day Trial Active</h2>
                   <p className="text-[13px] text-slate-600 leading-relaxed">
-                    Your details (name, email ID, and securely hashed password) have been saved with status{' '}
-                    <strong>Pending</strong>. Once the Developer grants access in User Profiles, you can sign in.
+                    Your account is now <strong>Active</strong> with an automatic{' '}
+                    <strong>{DEFAULT_TRIAL_DAYS}-day free trial</strong>. You can sign in right away with your email ID, phone number, or username.
                   </p>
                   <button
                     type="button"
@@ -1023,15 +1014,15 @@ export const LoginPage: React.FC = () => {
                     }}
                     className="mt-2 px-4 py-2 rounded-lg bg-[#0C4A6E] text-white text-[13px] font-semibold hover:bg-[#0F766E] cursor-pointer"
                   >
-                    Back to Sign In
+                    Go to Sign In
                   </button>
                 </div>
               ) : (
                 <>
                   <div>
-                    <h2 className="text-[20px] font-bold text-slate-900">Request New User Access</h2>
+                    <h2 className="text-[20px] font-bold text-slate-900">Create New Account</h2>
                     <p className="text-[13px] text-slate-500 mt-0.5">
-                      Your password is stored as a salted hash only. The Developer must approve your account before login.
+                      New accounts automatically start with a <strong>{DEFAULT_TRIAL_DAYS}-day free trial</strong>. Passwords are saved securely as salted hashes.
                     </p>
                   </div>
 
@@ -1142,7 +1133,7 @@ export const LoginPage: React.FC = () => {
                       className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-[#0F766E] text-white text-[13px] font-semibold hover:bg-[#0C4A6E] transition-colors disabled:opacity-60 cursor-pointer"
                     >
                       <UserPlus className="w-4 h-4" />
-                      <span>{busy ? 'Submitting...' : 'Submit Access Request'}</span>
+                      <span>{busy ? 'Creating Account...' : 'Create Account (15-Day Trial)'}</span>
                     </button>
                   </form>
                 </>

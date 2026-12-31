@@ -4,6 +4,7 @@ import {
   Bell,
   CalendarClock,
   ChevronRight,
+  KeyRound,
   Menu,
   Plus,
   Search,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useLabSuite } from '../../context/LabSuiteContext';
 import { ROUTE_META } from './Sidebar';
+import { ChangePasswordModal } from '../users/ChangePasswordModal';
 
 interface TopHeaderProps {
   onOpenMobile: () => void;
@@ -31,6 +33,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ onOpenMobile, onOpenSearch
     openQCForAnalyzer,
   } = useLabSuite();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [changePwdOpen, setChangePwdOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
 
   const visibleSubNotifs = subscriptionNotifications.filter(
@@ -220,8 +223,18 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ onOpenMobile, onOpenSearch
 
         <button
           type="button"
+          onClick={() => setChangePwdOpen(true)}
+          title="Change your password"
+          aria-label="Change Password"
+          className="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200/90 bg-white text-slate-600 hover:bg-slate-50 hover:text-[#0C4A6E] transition-colors cursor-pointer shrink-0"
+        >
+          <KeyRound className="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
           onClick={() => navigate('user-profiles')}
-          title="Manage User Login Profiles (Google Sheets)"
+          title="User Access & Profiles"
           className="hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-slate-200/90 bg-white hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
         >
           <UserCircle2 className="w-4 h-4 text-[#0C4A6E]" />
@@ -239,6 +252,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ onOpenMobile, onOpenSearch
           </button>
         )}
       </div>
+
+      <ChangePasswordModal open={changePwdOpen} onClose={() => setChangePwdOpen(false)} />
     </header>
   );
 };
