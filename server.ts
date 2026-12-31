@@ -304,8 +304,22 @@ async function startServer() {
         store: false,
       });
 
-      const raw = interaction.output_text?.trim() || '{}';
-      const parsed = JSON.parse(raw);
+      const rawText = (interaction.output_text ?? '').trim();
+      const cleaned = rawText
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      let parsed: Record<string, unknown>;
+      try {
+        parsed = cleaned ? JSON.parse(cleaned) : {};
+      } catch {
+        res.status(502).json({
+          error: 'Voice AI returned an invalid format. Please try again or use built-in offline Smart Fill.',
+        });
+        return;
+      }
+
       res.json({ parsed });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Voice AI parsing failed.';

@@ -61,7 +61,101 @@ import { upsertUserProfileToSheet } from '../lib/sheetsUsersService';
 
 export const DEFAULT_TRIAL_DAYS = 15;
 const STORAGE_KEY = 'gmh_lab_suite_v26_18_state';
+const SESSION_STORAGE_KEY = 'gmh_lab_suite_session_v1';
+const ROUTE_STORAGE_KEY = 'gmh_lab_suite_route_v1';
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const CLEAN_DATA_VERSION = 2;
+
+const VALID_ROUTES = new Set<RouteId>([
+  'dashboard', 'new-bill', 'overview', 'print-receipt', 'lab-reports', 'qc-entry',
+  'user-profiles', 'inventory', 'accounts', 'billing-detail', 'collection-reports',
+  'inventory-analytics', 'operational-reports', 'masters', 'admin',
+]);
+
+interface StoredSessionPayload {
+  session: AuthSession;
+  savedAt: number;
+}
+
+function loadStoredSession(initialState: PersistedState): AuthSession | null {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredSessionPayload>;
+    const sess = parsed?.session;
+    const savedAt = Number(parsed?.savedAt);
+    if (!sess || !sess.userId || !sess.username || !sess.role || !Number.isFinite(savedAt)) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+    if (Date.now() - savedAt > SESSION_TTL_MS) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+    // Enforce lock status on restore (never restore a locked user session)
+    const emailLower = (sess.email || '').toLowerCase();
+    const matchedLocal = initialState.localAccounts.find(
+      (a) => a.userId === sess.userId || (emailLower && a.email.toLowerCase() === emailLower)
+    );
+    const matchedStaff = initialState.staffUsers.find(
+      (u) => u.id === sess.userId || (emailLower && u.email.toLowerCase() === emailLower)
+    );
+    if (matchedLocal?.locked || matchedStaff?.locked) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+    if (matchedLocal && matchedLocal.status !== 'Active' && sess.role !== 'Developer') {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return null;
+    }
+    return {
+      userId: sess.userId,
+      username: sess.username,
+      fullName: sess.fullName || sess.username,
+      email: sess.email || '',
+      role: matchedLocal?.role ?? sess.role,
+      department: matchedLocal?.department ?? sess.department ?? 'General',
+      authProvider: sess.authProvider || 'local',
+      isDeveloper: Boolean(sess.isDeveloper || (matchedLocal?.role ?? sess.role) === 'Developer'),
+      ...(sess.phone ? { phone: sess.phone } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredSession(session: AuthSession | null) {
+  try {
+    if (!session) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+      return;
+    }
+    const sanitized: AuthSession = {
+      userId: session.userId,
+      username: session.username,
+      fullName: session.fullName,
+      email: session.email,
+      role: session.role,
+      department: session.department,
+      authProvider: session.authProvider,
+      isDeveloper: session.isDeveloper,
+      ...(session.phone ? { phone: session.phone } : {}),
+    };
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ session: sanitized, savedAt: Date.now() }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadStoredRoute(): RouteId {
+  try {
+    const raw = sessionStorage.getItem(ROUTE_STORAGE_KEY) as RouteId | null;
+    if (raw && VALID_ROUTES.has(raw)) return raw;
+  } catch {
+    // ignore
+  }
+  return 'dashboard';
+}
 
 export const DEFAULT_SUBSCRIPTION_SETTINGS: SubscriptionSettings = {
   defaultWarningDays: 15,
@@ -440,17 +534,20 @@ const LabSuiteContext = createContext<LabSuiteContextValue | null>(null);
 
 export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(() => loadInitialState());
-  const [activeRoute, setActiveRoute] = useState<RouteId>('dashboard');
+  const [initialSession] = useState<AuthSession | null>(() => loadStoredSession(loadInitialState()));
+  const [activeRoute, setActiveRoute] = useState<RouteId>(() => loadStoredRoute());
   const [activeTabHint, setActiveTabHint] = useState<string | null>(null);
   const [selectedBillId, setSelectedBillId] = useState<string>('');
   const [editingBillId, setEditingBillId] = useState<string>('');
   const [selectedReportId, setSelectedReportId] = useState<string>('');
   const [qcPrefill, setQcPrefill] = useState<{ department: string; analyzer: string } | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
-  // Authenticated session is kept strictly in memory (never localStorage) for security.
-  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
-  const [developerPreview, setDeveloperPreview] = useState<boolean>(false);
-  const [currentUser, setCurrentUser] = useState<string>('guest');
+  // Persist non-sensitive user profile session (never OAuth tokens/passwords/hashes) across page refreshes.
+  const [authSession, setAuthSession] = useState<AuthSession | null>(initialSession);
+  const [developerPreview, setDeveloperPreview] = useState<boolean>(() =>
+    Boolean(initialSession && (initialSession.isDeveloper || initialSession.role === 'Developer'))
+  );
+  const [currentUser, setCurrentUser] = useState<string>(() => initialSession?.username ?? 'guest');
   const [lastSheetSyncAt, setLastSheetSyncAt] = useState<string>('');
 
   useEffect(() => {
@@ -460,6 +557,38 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // ignore quota errors
     }
   }, [state]);
+
+  useEffect(() => {
+    try {
+      if (authSession) {
+        sessionStorage.setItem(ROUTE_STORAGE_KEY, activeRoute);
+      }
+    } catch {
+      // ignore
+    }
+  }, [activeRoute, authSession]);
+
+  // If the signed-in account is locked by Developer or auto-lock policy, end the session immediately.
+  useEffect(() => {
+    if (!authSession || authSession.role === 'Developer' || authSession.isDeveloper) return;
+    const emailLower = (authSession.email || '').toLowerCase();
+    const matchedLocal = state.localAccounts.find(
+      (a) => a.userId === authSession.userId || (emailLower && a.email.toLowerCase() === emailLower)
+    );
+    const matchedStaff = state.staffUsers.find(
+      (u) => u.id === authSession.userId || (emailLower && u.email.toLowerCase() === emailLower)
+    );
+    if (matchedLocal?.locked || matchedStaff?.locked) {
+      saveStoredSession(null);
+      setAuthSession(null);
+      setDeveloperPreview(false);
+      setCurrentUser('guest');
+      setToast({
+        message: matchedLocal?.lockReason || matchedStaff?.lockReason || 'Your account has been locked by the Developer.',
+        type: 'error',
+      });
+    }
+  }, [authSession, state.localAccounts, state.staffUsers]);
 
   const isDeveloperMode = Boolean(
     authSession && (authSession.isDeveloper || authSession.role === 'Developer' || authSession.role === 'Super Admin' || developerPreview)
@@ -485,6 +614,7 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   ];
 
   const signInSession = (session: AuthSession) => {
+    saveStoredSession(session);
     setAuthSession(session);
     setCurrentUser(session.username);
     setDeveloperPreview(session.isDeveloper || session.role === 'Developer');
@@ -498,6 +628,12 @@ export const LabSuiteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       await googleLogout();
     } catch {
       // ignore if signed out from local/sheet session only
+    }
+    saveStoredSession(null);
+    try {
+      sessionStorage.removeItem(ROUTE_STORAGE_KEY);
+    } catch {
+      // ignore
     }
     setAuthSession(null);
     setDeveloperPreview(false);

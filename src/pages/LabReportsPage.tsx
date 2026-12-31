@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Building2,
+  Calculator,
   CheckCircle2,
   Clock,
   Edit3,
@@ -13,6 +14,7 @@ import {
   Printer,
   Save,
   Search,
+  ShieldAlert,
   Trash2,
 } from 'lucide-react';
 import { useLabSuite } from '../context/LabSuiteContext';
@@ -23,6 +25,15 @@ import {
   evaluateResultFlag,
   INDIAN_LAB_TEMPLATES,
 } from '../data/indianLabTemplates';
+import {
+  applyReportAutoCalculations,
+  CALCULATED_PARAM_FORMULAS,
+  getReportCalculationNotes,
+} from '../lib/clinicalCalculations';
+import {
+  getIcmrDisclaimerForTest,
+  GLOBAL_ICMR_REPORT_FOOTER_DISCLAIMER,
+} from '../data/icmrDisclaimers';
 import { formatINR, nowTimestamp } from '../utils/format';
 import { KpiCard, Modal, PageTabs, StatusLabel } from '../components/ui/CommonUI';
 import { OfflineAutocorrectButton, VoiceAssistantButton } from '../components/ui/VoiceAssistantButton';
@@ -284,7 +295,14 @@ export const LabReportsPage: React.FC = () => {
   };
 
   const updateDraftField = (patch: Partial<LabReport>) => {
-    setDraft((prev) => (prev ? { ...prev, ...patch } : prev));
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const next: LabReport = JSON.parse(JSON.stringify({ ...prev, ...patch }));
+      if (patch.age !== undefined || patch.sex !== undefined) {
+        applyReportAutoCalculations(next);
+      }
+      return next;
+    });
     setIsDirty(true);
   };
 
@@ -295,10 +313,30 @@ export const LabReportsPage: React.FC = () => {
       const item = next.tests[sectionIdx].results[paramIdx];
       item.value = value;
       item.flag = evaluateResultFlag(value, item.lowNormal, item.highNormal);
+      applyReportAutoCalculations(next, item.paramId);
       return next;
     });
     setIsDirty(true);
   };
+
+  const handleRecalculateAll = () => {
+    if (!draft) return;
+    const cloned: LabReport = JSON.parse(JSON.stringify(draft));
+    const { report, calculatedIds } = applyReportAutoCalculations(cloned);
+    setDraft(report);
+    setIsDirty(true);
+    showToast(
+      calculatedIds.length > 0
+        ? `Auto-calculated ${calculatedIds.length} derived parameter(s) (Lipid, eGFR, HbA1c eAG, LFT, CBC, Iron/PT).`
+        : 'Enter base values (e.g., TC/TG/HDL, Creatinine, HbA1c, Bilirubin) to auto-calculate.',
+      calculatedIds.length > 0 ? 'success' : 'info'
+    );
+  };
+
+  const calcMeta = useMemo(
+    () => (draft ? getReportCalculationNotes(draft) : { formulas: CALCULATED_PARAM_FORMULAS, notes: {} }),
+    [draft]
+  );
 
   const updateParamMeta = (
     sectionIdx: number,
@@ -466,6 +504,7 @@ export const LabReportsPage: React.FC = () => {
           }
         }
       }
+      applyReportAutoCalculations(next);
       return next;
     });
     setIsDirty(true);
@@ -1373,7 +1412,27 @@ export const LabReportsPage: React.FC = () => {
               </div>
 
               {/* Test Sections Editor */}
-              {draft.tests.map((sec, sIdx) => (
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F0FDFA] border border-[#99F6E4] px-3.5 py-2.5 rounded-lg">
+                <p className="text-[12px] text-[#0F766E] flex items-center gap-1.5">
+                  <Calculator className="w-4 h-4 shrink-0" />
+                  <span>
+                    <strong>Live Auto-Calculation ON:</strong> Lipid Profile (VLDL, LDL, Non-HDL, TC/HDL), eGFR (CKD-EPI 2021), HbA1c eAG, LFT, CBC Indices, Iron TSAT &amp; PT/INR calculate automatically.
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={handleRecalculateAll}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-md bg-white border border-[#0D9488]/50 text-[#0F766E] text-[11px] font-semibold hover:bg-[#CCFBF1] cursor-pointer whitespace-nowrap"
+                >
+                  <Calculator className="w-3.5 h-3.5" />
+                  <span>Recalculate All</span>
+                </button>
+              </div>
+
+              {draft.tests.map((sec, sIdx) => {
+                const sectionNotes = calcMeta.notes[sIdx] ?? [];
+                const icmrDisclaimer = getIcmrDisclaimerForTest(sec.testCode);
+                return (
                 <div key={sec.testCode} className="border border-[#E2E8F0] rounded-lg overflow-hidden">
                   <div className="px-4 py-3 bg-[#F8FAFC] border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -1416,7 +1475,9 @@ export const LabReportsPage: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#E2E8F0]">
-                        {sec.results.map((res, pIdx) => (
+                        {sec.results.map((res, pIdx) => {
+                          const autoFormula = CALCULATED_PARAM_FORMULAS[res.paramId];
+                          return (
                           <tr key={res.paramId}>
                             <td className="py-2 px-3">
                               <input
@@ -1424,14 +1485,29 @@ export const LabReportsPage: React.FC = () => {
                                 onChange={(e) => updateParamMeta(sIdx, pIdx, { name: e.target.value })}
                                 className="w-full px-2 py-1 rounded border border-transparent hover:border-[#CBD5E1] focus:border-[#0D9488] text-[13px] font-medium text-[#1E293B]"
                               />
-                              {res.method && <p className="text-[10px] text-[#627188] pl-2">Method: {res.method}</p>}
+                              <div className="flex flex-wrap items-center gap-1.5 pl-2">
+                                {res.method && <span className="text-[10px] text-[#627188]">Method: {res.method}</span>}
+                                {autoFormula && (
+                                  <span
+                                    title={`Auto-calculated using ${autoFormula}. You can still type to override.`}
+                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#E0F2FE] text-[#0C4A6E] text-[9px] font-semibold"
+                                  >
+                                    <Calculator className="w-2.5 h-2.5" />
+                                    AUTO · {autoFormula}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td className="py-2 px-3">
                               <input
                                 value={res.value}
                                 onChange={(e) => updateParamValue(sIdx, pIdx, e.target.value)}
-                                placeholder="Enter value"
-                                className="w-full px-2.5 py-1.5 rounded border border-[#0D9488]/60 bg-[#F0FDFA]/50 text-[13px] font-mono font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0D9488]/30 focus:border-[#0D9488]"
+                                placeholder={autoFormula ? 'Auto' : 'Enter value'}
+                                className={`w-full px-2.5 py-1.5 rounded border text-[13px] font-mono font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0D9488]/30 focus:border-[#0D9488] ${
+                                  autoFormula
+                                    ? 'border-[#0C4A6E]/35 bg-[#F0F9FF]'
+                                    : 'border-[#0D9488]/60 bg-[#F0FDFA]/50'
+                                }`}
                               />
                             </td>
                             <td className="py-2 px-3">
@@ -1472,12 +1548,42 @@ export const LabReportsPage: React.FC = () => {
                               </button>
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
+                  {(sectionNotes.length > 0 || icmrDisclaimer) && (
+                    <div className="px-4 py-3 bg-[#F8FAFC] border-t border-[#E2E8F0] space-y-2">
+                      {sectionNotes.map((n, idx) => (
+                        <p
+                          key={idx}
+                          className={`text-[11px] rounded-md px-2.5 py-1.5 flex items-start gap-1.5 ${
+                            n.type === 'warning'
+                              ? 'bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]'
+                              : n.type === 'success'
+                                ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]'
+                                : 'bg-[#F0F9FF] text-[#0C4A6E] border border-[#BAE6FD]'
+                          }`}
+                        >
+                          <Calculator className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                          <span>{n.text}</span>
+                        </p>
+                      ))}
+                      {icmrDisclaimer && (
+                        <p className="text-[11px] text-[#475569] bg-white border border-[#CBD5E1] rounded-md px-2.5 py-2 flex items-start gap-1.5 leading-relaxed">
+                          <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#0C4A6E]" />
+                          <span>
+                            <strong className="text-[#0C4A6E]">Disclaimer ({icmrDisclaimer.source}):</strong>{' '}
+                            {icmrDisclaimer.disclaimer}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
@@ -1663,6 +1769,16 @@ export const LabReportsPage: React.FC = () => {
                         <strong className="text-[#1E293B]">Interpretation (Indian Guideline):</strong> {sec.interpretationNote}
                       </p>
                     )}
+
+                    {(() => {
+                      const icmr = getIcmrDisclaimerForTest(sec.testCode);
+                      if (!icmr) return null;
+                      return (
+                        <p className="text-[10.5px] text-[#334155] bg-[#F8FAFC] border-l-2 border-[#0C4A6E] rounded-r-md px-3 py-2 leading-relaxed">
+                          <strong className="text-[#0C4A6E]">Clinical Disclaimer ({icmr.source}):</strong> {icmr.disclaimer}
+                        </p>
+                      );
+                    })()}
                   </div>
                 ))}
 
@@ -1675,17 +1791,22 @@ export const LabReportsPage: React.FC = () => {
               </div>
 
               {/* Footer Signatory */}
-              <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#E2E8F0] flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="font-mono text-[11px] text-[#627188]">*** End of Laboratory Report ***</p>
-                  <p className="text-[11px] text-[#627188]">
-                    Reference intervals follow ICMR / NABL Indian adult standards. Please correlate clinically.
-                  </p>
-                </div>
-                <div className="text-right">
-                  <div className="h-6 border-b border-dashed border-[#94A3B8] w-48 ml-auto mb-1" />
-                  <p className="text-[13px] font-semibold text-[#1E293B]">{draft.verifiedBy}</p>
-                  <p className="text-[11px] text-[#627188]">Authorized Signatory · {hospitalProfile.name}</p>
+              <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#E2E8F0] space-y-3">
+                <p className="text-[10px] text-[#475569] leading-relaxed border-b border-[#E2E8F0] pb-2">
+                  {GLOBAL_ICMR_REPORT_FOOTER_DISCLAIMER}
+                </p>
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <p className="font-mono text-[11px] text-[#627188]">*** End of Laboratory Report ***</p>
+                    <p className="text-[11px] text-[#627188]">
+                      Reference intervals follow ICMR / NABL Indian adult standards. Please correlate clinically.
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <div className="h-6 border-b border-dashed border-[#94A3B8] w-48 ml-auto mb-1" />
+                    <p className="text-[13px] font-semibold text-[#1E293B]">{draft.verifiedBy}</p>
+                    <p className="text-[11px] text-[#627188]">Authorized Signatory · {hospitalProfile.name}</p>
+                  </div>
                 </div>
               </div>
             </article>

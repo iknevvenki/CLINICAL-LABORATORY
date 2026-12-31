@@ -11,8 +11,39 @@ import {
 } from 'lucide-react';
 import { Modal } from './CommonUI';
 import { autocorrectText, OFFLINE_DICTIONARY_COUNT, type AutocorrectChange } from '../../lib/offlineAutocorrect';
+import { parseVoiceCommandOffline } from '../../lib/offlineVoiceParser';
 
 export type VoiceMode = 'purchase' | 'lab-report' | 'billing';
+
+interface SafeJsonResult<T = Record<string, unknown>> {
+  ok: boolean;
+  isJson: boolean;
+  status: number;
+  data: T | null;
+}
+
+async function safeParseJsonResponse<T = Record<string, unknown>>(resp: Response): Promise<SafeJsonResult<T>> {
+  const contentType = resp.headers.get('content-type') || '';
+  const isJsonHeader = contentType.toLowerCase().includes('application/json');
+  let rawText = '';
+  try {
+    rawText = await resp.text();
+  } catch {
+    return { ok: resp.ok, isJson: false, status: resp.status, data: null };
+  }
+  if (!rawText.trim()) {
+    return { ok: resp.ok, isJson: false, status: resp.status, data: null };
+  }
+  if (!isJsonHeader && !rawText.trim().startsWith('{') && !rawText.trim().startsWith('[')) {
+    return { ok: resp.ok, isJson: false, status: resp.status, data: null };
+  }
+  try {
+    const parsed = JSON.parse(rawText) as T;
+    return { ok: resp.ok, isJson: true, status: resp.status, data: parsed };
+  } catch {
+    return { ok: resp.ok, isJson: false, status: resp.status, data: null };
+  }
+}
 
 interface SpeechRecognitionInstance {
   continuous: boolean;
@@ -62,6 +93,7 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
   const [changes, setChanges] = useState<AutocorrectChange[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [geminiAvailable, setGeminiAvailable] = useState<boolean | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -72,10 +104,29 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
   const modalTitle =
     title ||
     (mode === 'purchase'
-      ? 'Voice Assistant AI — Purchase Entry'
+      ? 'Voice Assistant — Purchase Entry'
       : mode === 'lab-report'
-        ? 'Voice Assistant AI — Lab Report Entry'
-        : 'Voice Assistant AI — Lab Billing');
+        ? 'Voice Assistant — Lab Report Entry'
+        : 'Voice Assistant — Lab Billing');
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const resp = await fetch('/api/health');
+        const res = await safeParseJsonResponse<{ ok?: boolean; geminiConfigured?: boolean }>(resp);
+        if (!cancelled) {
+          setGeminiAvailable(res.ok && res.isJson ? Boolean(res.data?.geminiConfigured) : false);
+        }
+      } catch {
+        if (!cancelled) setGeminiAvailable(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   useEffect(() => {
     return () => {
@@ -135,7 +186,7 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
   const startWebSpeech = () => {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
-      startAudioRecording();
+      setErrorMsg('Live browser dictation is not available in this browser. Please type your command below and click Smart Fill.');
       return;
     }
     setErrorMsg(null);
@@ -171,8 +222,10 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
       setListening(false);
       if (ev?.error === 'not-allowed') {
         setErrorMsg('Microphone access was blocked. Allow microphone permission in your browser or type your command below.');
+      } else if (ev?.error === 'no-speech') {
+        setErrorMsg('No speech detected. Try speaking closer to your microphone or type your command below.');
       } else {
-        setErrorMsg(`Voice dictation stopped (${ev?.error || 'mic unavailable'}). You can try Audio Record mode or type below.`);
+        setErrorMsg(`Voice dictation stopped (${ev?.error || 'mic unavailable'}). You can try again or type your command below.`);
       }
     };
 
@@ -186,15 +239,23 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
       rec.start();
       setListening(true);
     } catch {
-      setErrorMsg('Could not start microphone dictation. Trying audio recorder or type below.');
+      setErrorMsg('Could not start microphone dictation. Check browser mic permissions or type below.');
       setListening(false);
     }
   };
 
   const startAudioRecording = async () => {
     setErrorMsg(null);
+    if (geminiAvailable === false) {
+      setErrorMsg(
+        speechSupported
+          ? 'Cloud audio transcription is not active on this server. Click "Start Voice Dictation" to use your browser microphone directly, or type your command below.'
+          : 'Cloud audio transcription is not active on this server. Please type or paste your notes below and use Offline Autocorrect & Smart Fill.'
+      );
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      setErrorMsg('Audio recording is not supported in this browser. You can type or paste notes and still use Offline Autocorrect & Smart Fill.');
+      setErrorMsg('Audio recording is not supported in this browser. Use Start Voice Dictation or type your notes below.');
       return;
     }
     try {
@@ -210,7 +271,7 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
         const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
         if (blob.size < 200) return;
         setTranscribing(true);
-        setStatusMsg('Transcribing audio with Gemini...');
+        setStatusMsg('Transcribing audio...');
         try {
           const base64 = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
@@ -228,11 +289,21 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ audioBase64: base64, mimeType: blob.type || 'audio/webm' }),
           });
-          const data = await resp.json();
-          if (!resp.ok) {
-            throw new Error(data.error || 'Audio transcription failed.');
+          const res = await safeParseJsonResponse<{ transcript?: string; error?: string }>(resp);
+          if (!res.isJson) {
+            setGeminiAvailable(false);
+            throw new Error(
+              speechSupported
+                ? 'Audio transcription service is not available on this server. Use "Start Voice Dictation" (built-in mic) or type your command below.'
+                : 'Audio transcription service is not available on this server. Please type your command below and click Smart Fill.'
+            );
           }
-          const combined = transcript ? `${transcript.trim()} ${data.transcript}` : data.transcript;
+          if (!res.ok) {
+            if (res.status === 503) setGeminiAvailable(false);
+            throw new Error(res.data?.error || 'Audio transcription is currently unavailable. Use "Start Voice Dictation" or type below.');
+          }
+          const transcribed = (res.data?.transcript ?? '').trim();
+          const combined = transcript ? `${transcript.trim()} ${transcribed}` : transcribed;
           if (autoCorrectOn) {
             runOfflineAutocorrect(combined, true);
           } else {
@@ -240,7 +311,11 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
             setStatusMsg('Audio transcribed.');
           }
         } catch (err: unknown) {
-          setErrorMsg(err instanceof Error ? err.message : 'Transcription failed.');
+          setErrorMsg(
+            err instanceof Error
+              ? err.message
+              : 'Audio transcription is unavailable. Use "Start Voice Dictation" or type below.'
+          );
           setStatusMsg(null);
         } finally {
           setTranscribing(false);
@@ -256,6 +331,17 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
     }
   };
 
+  const applyOfflineFallback = (finalText: string, notePrefix: string) => {
+    const parsed = parseVoiceCommandOffline(mode, finalText, context, extraVocab);
+    const offlineSummary = `${notePrefix} ${String(parsed.summary || 'Fields filled using built-in offline mode.')}`;
+    const payload = { ...parsed, summary: offlineSummary };
+    onApply(payload, finalText);
+    setStatusMsg(offlineSummary);
+    window.setTimeout(() => {
+      setOpen(false);
+    }, 550);
+  };
+
   const handleSmartFill = async () => {
     setErrorMsg(null);
     const cleaned = transcript.trim();
@@ -266,7 +352,19 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
 
     const finalText = autoCorrectOn ? runOfflineAutocorrect(cleaned, false) : cleaned;
     setParsing(true);
-    setStatusMsg('Parsing with Voice Assistant AI...');
+
+    // When cloud AI is known to be unconfigured, run the built-in offline parser transparently
+    if (geminiAvailable === false) {
+      try {
+        setStatusMsg('Parsing with built-in offline voice engine...');
+        applyOfflineFallback(finalText, 'Offline mode (cloud AI unavailable):');
+      } finally {
+        setParsing(false);
+      }
+      return;
+    }
+
+    setStatusMsg('Parsing voice command...');
     try {
       const resp = await fetch('/api/gemini/voice-parse', {
         method: 'POST',
@@ -277,18 +375,33 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
           context,
         }),
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || 'Voice Assistant AI request failed.');
+      const res = await safeParseJsonResponse<{ parsed?: Record<string, unknown>; error?: string }>(resp);
+
+      if (!res.isJson || res.status === 503 || res.status === 502 || res.status === 404) {
+        if (res.status === 503 || !res.isJson) setGeminiAvailable(false);
+        applyOfflineFallback(finalText, 'Cloud AI unavailable — used built-in offline parser.');
+        return;
       }
-      onApply(data.parsed ?? {}, finalText);
-      setStatusMsg(data.parsed?.summary || 'Fields filled automatically.');
+
+      if (!res.ok) {
+        throw new Error(res.data?.error || 'Could not parse voice command.');
+      }
+
+      const parsedData = res.data?.parsed ?? {};
+      onApply(parsedData, finalText);
+      setStatusMsg(typeof parsedData.summary === 'string' ? parsedData.summary : 'Fields filled automatically.');
       window.setTimeout(() => {
         setOpen(false);
       }, 350);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not reach Voice Assistant AI.');
-      setStatusMsg(null);
+      if (err instanceof TypeError) {
+        // Network error / offline browser
+        setGeminiAvailable(false);
+        applyOfflineFallback(finalText, 'Server unreachable — used built-in offline parser.');
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'Could not parse voice command.');
+        setStatusMsg(null);
+      }
     } finally {
       setParsing(false);
     }
@@ -320,6 +433,13 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
         maxWidth="max-w-xl"
       >
         <div className="space-y-4">
+          {geminiAvailable === false && (
+            <div className="rounded-lg bg-[#F0F9FF] border border-[#BAE6FD] px-3 py-2 text-[12px] text-[#0C4A6E]">
+              <strong>Built-in Offline Voice Mode active.</strong> Cloud AI is not configured on this server, so{' '}
+              <strong>Start Voice Dictation</strong> (browser mic) and <strong>Smart Fill (Offline)</strong> run locally with no extra files required.
+            </div>
+          )}
+
           {/* Mic Controls */}
           <div className="flex flex-wrap items-center gap-2">
             {!listening && !recordingAudio ? (
@@ -339,11 +459,12 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
                   type="button"
                   onClick={startAudioRecording}
                   disabled={transcribing}
+                  title={geminiAvailable === false ? 'Requires cloud AI audio transcription' : 'Record audio clip and transcribe with AI'}
                   className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-[13px] font-semibold cursor-pointer disabled:opacity-50 ${
                     speechSupported
                       ? 'bg-white border border-[#CBD5E1] text-[#1E293B] hover:bg-[#F8FAFC]'
                       : 'bg-[#0F766E] text-white hover:bg-[#0C4A6E]'
-                  }`}
+                  } ${geminiAvailable === false ? 'opacity-65' : ''}`}
                 >
                   <Sparkles className="w-4 h-4 text-[#0D9488]" />
                   <span>Record Audio (AI)</span>
@@ -478,7 +599,15 @@ export const VoiceAssistantButton: React.FC<VoiceAssistantButtonProps> = ({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0C4A6E] text-white text-[13px] font-semibold hover:bg-[#0F766E] disabled:opacity-50 clinical-shadow cursor-pointer"
               >
                 {parsing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-                <span>{parsing ? 'Filling Form...' : 'Smart Fill with AI'}</span>
+                <span>
+                  {parsing
+                    ? 'Filling Form...'
+                    : geminiAvailable === false
+                      ? 'Smart Fill (Offline)'
+                      : geminiAvailable === true
+                        ? 'Smart Fill with AI'
+                        : 'Smart Fill'}
+                </span>
               </button>
             </div>
           </div>
